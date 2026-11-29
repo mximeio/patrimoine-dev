@@ -154,6 +154,18 @@ function App() {
   // `App`. Un hook posé plus bas ne serait pas déclaré pendant le chargement puis
   // le serait ensuite — c'est exactement le React #310 déposé le 31/07/2026 (§8).
   const [sousPage, setSousPage] = useState(null);
+  // LA SOUS-PAGE APPARTIENT À SA RUBRIQUE (29/11/2026). Elle est posée avec la rubrique qui l'a rendue, et ne compte (titre,
+  // « + » de la barre, historique) que tant que cette rubrique est ouverte — cf. `sousPageActive`, plus bas.
+  // Motif, relevé par l'utilisateur : d'un livret, toucher « Investissements » faisait sauter la pastille de la barre. La
+  // sous-page ne se retirait qu'au démontage de la vue d'épargne, une mise à jour APRÈS le changement d'onglet : la barre
+  // recevait d'abord « Investissements AVEC + », puis « sans + » — deux ordres de plus à la pastille, déjà lancée au
+  // toucher (cf. PIEGES.md, « un ordre intermédiaire relance le ressort »). Le compte courant n'avait pas ce défaut : son
+  // « + » vient de l'onglet, il change dans la même mise à jour.
+  // ⚠️ Identité STABLE (`useCallback` + ref) : `useEnteteSousPage` a `poser` dans ses dépendances, une fonction neuve à chaque
+  // rendu reposerait la sous-page à chaque rendu (boucle React #185).
+  const moduleRendu = useRef(moduleName);
+  moduleRendu.current = moduleName;
+  const poserSousPage = useCallback((v) => setSousPage(v ? { ...v, module: moduleRendu.current } : null), []);
   const [showSettings, setShowSettings] = useState(false);
   // Bottom sheet du menu « ⋯ » mobile (refonte nav)
   const [showSheet, setShowSheet] = useState(false);
@@ -323,9 +335,12 @@ function App() {
     });
   }
   // La sous-page COURANTE, lue par le gestionnaire de popstate (posé une fois).
-  const sousPageRef = useRef(sousPage);
-  sousPageRef.current = sousPage;
-  const sousPageOuverte = !!sousPage;
+  // La sous-page qui COMPTE : celle de la rubrique ouverte. Quittée par un autre onglet, elle cesse de compter dans la mise à
+  // jour même du changement d'onglet, sans attendre que sa vue se démonte (cf. `poserSousPage`).
+  const sousPageActive = (sousPage && sousPage.module === moduleName) ? sousPage : null;
+  const sousPageRef = useRef(sousPageActive);
+  sousPageRef.current = sousPageActive;
+  const sousPageOuverte = !!sousPageActive;
   useEffect(() => {
     navRef.current.synchroniser(moduleName, sousPageOuverte);
   }, [moduleName, sousPageOuverte]);
@@ -794,8 +809,8 @@ function App() {
     savings, portfolios, physical, snapshots,
     updateProfile,
     showToast,
-    // En-tête de sous-page : les vues de détail le posent via `useEnteteSousPage`.
-    setSousPage,
+    // En-tête de sous-page : les vues de détail le posent via `useEnteteSousPage` (rattaché à leur rubrique).
+    setSousPage: poserSousPage,
     // Charges partagées (compte joint)
     joint,
     chargesMember: !!(joint && Array.isArray(joint.members) && joint.members.includes(user.uid)),
@@ -837,7 +852,7 @@ function App() {
   // est retiré), comme les actifs physiques.
   // Restent : le compte courant (un seul compte), et toute sous-page ouverte (compte en multi, livret, enveloppe).
   // DEV v1316 : la rubrique Actifs physiques a un journal d'opérations, donc un « + » (comme une enveloppe).
-  const avecPlus = !!sousPage || (safeModule === 'checking' && !modulesEnabled.multiCheckingAccounts) || safeModule === 'physical';
+  const avecPlus = !!sousPageActive || (safeModule === 'checking' && !modulesEnabled.multiCheckingAccounts) || safeModule === 'physical';
 
   // Sélection d'un onglet (desktop et mobile). Re-tap sur l'onglet déjà
   // actif → retour en haut de page (réflexe standard des tab bars iOS).
@@ -854,7 +869,7 @@ function App() {
       // ⚠️ Ne marche que parce que la coquille SAIT qu'une sous-page est ouverte
       //  (`sousPage`), état introduit le même jour pour la ligne de titre. Avant
       //  lui, ce geste n'était pas exprimable ici.
-      if (sousPage && appScrollY() <= 4) { sousPage.onBack(); return; }
+      if (sousPageActive && appScrollY() <= 4) { sousPageActive.onBack(); return; }
       scrollAppTo(0, true);
       return;
     }
@@ -897,18 +912,18 @@ function App() {
               deux gestionnaires sur le même nœud, et React pourrait effacer ce que
               le portal y met. C'est aussi pourquoi il n'y a PAS de libellé de
               rubrique à droite — décision du 15/08/2026, cf. le CHANGELOG. */}
-          <div className={`title-row${sousPage ? ' title-row-sous-page' : ''}`}>
-            {sousPage ? (
+          <div className={`title-row${sousPageActive ? ' title-row-sous-page' : ''}`}>
+            {sousPageActive ? (
               <div className="titre-retour">
                 <button
                   type="button"
                   className="btn-retour"
-                  onClick={sousPage.onBack}
+                  onClick={sousPageActive.onBack}
                   aria-label="Retour"
                 >
                   <Icon name="chevronLeft" size={22} />
                 </button>
-                <h1 className="mobile-page-title">{sousPage.nom}</h1>
+                <h1 className="mobile-page-title">{sousPageActive.nom}</h1>
               </div>
             ) : (
               <h1 className="mobile-page-title">{tabs.find(t => t.id === safeModule)?.label}</h1>
