@@ -1086,6 +1086,9 @@ function App() {
 // Desktop (seg-indicator) et Charges restent en mode `left` historique.
 function useSlideIndicator(containerRef, indicatorRef, activeSelector, deps, followKey, useTransform = false) {
   const prevFollowKey = useRef(followKey);
+  // L'onglet actif au passage précédent (29/11/2026) : la capsule qui change de largeur SANS changement d'onglet (une
+  // sous-page ouverte ou fermée) ne doit pas jouer le ressort d'un changement d'onglet — cf. `trajetDirect`.
+  const prevActif = useRef(null);
   useEffect(() => {
     const move = () => {
       const cont = containerRef.current, ind = indicatorRef.current;
@@ -1162,7 +1165,16 @@ function useSlideIndicator(containerRef, indicatorRef, activeSelector, deps, fol
       pills.forEach((p) => { p.style.transition = 'none'; });
       act.style.transition = 'none';
       act.style.flexBasis = '';
-      ind.style.transition = 'transform 0.62s cubic-bezier(0.22, 1.08, 0.3, 1), width 0.25s cubic-bezier(0, 0, 0.2, 1)';
+      // MÊME ONGLET (29/11/2026, relevé de l'utilisateur : « la bulle sur livret ne se rapetisse pas de façon très fluide ») :
+      // à l'ouverture d'une sous-page, la capsule s'étire et POUSSE l'onglet sur 0,25 s ; la bulle, partie sur le ressort de
+      // 0,62 s, prenait jusqu'à 2,2 px de retard sur un anneau de 3 px (1 px d'un côté, 5 de l'autre), rattrapé en 0,4 s.
+      // Elle bouge désormais sur la courbe EXACTE de la capsule : la position d'un onglet est linéaire en `flex-basis`, donc
+      // elle fait bloc avec sa case. Le ressort reste pour un vrai changement d'onglet, qui est un geste.
+      // ⚠️ « Réduire les animations » : le style en ligne passerait devant le `transition: none` du CSS — on le pose ici.
+      const reduit = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      ind.style.transition = reduit ? 'none'
+        : memeOnglet ? 'transform 0.25s cubic-bezier(0, 0, 0.2, 1), width 0.25s cubic-bezier(0, 0, 0.2, 1)'
+        : 'transform 0.62s cubic-bezier(0.22, 1.08, 0.3, 1), width 0.25s cubic-bezier(0, 0, 0.2, 1)';
       const txAvant = parseFloat(ind.style.getPropertyValue('--tx'));
       move();                                   // géométrie finale : la pastille part vers sa place définitive
       // Déjà visée au toucher (v1306) : une différence d'arrondi ne doit pas relancer le ressort.
@@ -1179,6 +1191,9 @@ function useSlideIndicator(containerRef, indicatorRef, activeSelector, deps, fol
 
     const followChanged = prevFollowKey.current !== followKey;
     prevFollowKey.current = followKey;
+    const actifEl = containerRef.current ? containerRef.current.querySelector(activeSelector) : null;
+    const memeOnglet = !!actifEl && actifEl === prevActif.current;
+    prevActif.current = actifEl;
     // Retour ou avance du SYSTÈME (glisser depuis le bord, boutons du
     // navigateur) : la pastille se POSE au lieu de glisser. Audit d'interface
     // du 19/10/2026, constat 9 — filmé sur iPhone : la bulle partait de
@@ -1502,7 +1517,9 @@ function MobileTabBar({ tabs, current, onSelect, onMore, onNouvelle, avecPlus = 
     const rects = rectsPour(avecPlusCible);
     ind.style.setProperty('--tx', rects[idx].left + 'px');
     if (Math.abs(rects[idx].width - ind.getBoundingClientRect().width) > 0.5) {
-      ind.style.transition = 'transform 0.62s cubic-bezier(0.22, 1.08, 0.3, 1), width 0.25s cubic-bezier(0, 0, 0.2, 1)';
+      // « Réduire les animations » : le style en ligne passerait devant le `transition: none` du CSS (29/11/2026).
+      const reduit = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      ind.style.transition = reduit ? 'none' : 'transform 0.62s cubic-bezier(0.22, 1.08, 0.3, 1), width 0.25s cubic-bezier(0, 0, 0.2, 1)';
     }
     ind.style.width = rects[idx].width + 'px';
     setActivePreview(idx);
