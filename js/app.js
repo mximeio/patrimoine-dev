@@ -1516,12 +1516,12 @@ function MobileTabBar({ tabs, current, onSelect, onMore, onNouvelle, avecPlus = 
     const avecPlusCible = (idx === iCourant || !avecPlusPour) ? avecPlus : !!avecPlusPour(tabs[idx].id);
     const rects = rectsPour(avecPlusCible);
     ind.style.setProperty('--tx', rects[idx].left + 'px');
-    if (Math.abs(rects[idx].width - ind.getBoundingClientRect().width) > 0.5) {
-      // « Réduire les animations » : le style en ligne passerait devant le `transition: none` du CSS (29/11/2026).
-      const reduit = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      ind.style.transition = reduit ? 'none' : 'transform 0.62s cubic-bezier(0.22, 1.08, 0.3, 1), width 0.25s cubic-bezier(0, 0, 0.2, 1)';
-    }
-    ind.style.width = rects[idx].width + 'px';
+    // LA LARGEUR NE CHANGE PAS AU TOUCHER (29/11/2026, deuxième vidéo iPhone de l'utilisateur, v1343) : posée ici, elle
+    // s'animait PENDANT l'affichage de la nouvelle page — l'iPhone, occupé 2 à 3 images à la dessiner, gelait cette animation
+    // (la largeur se calcule sur le fil principal, contrairement au déplacement) puis la rattrapait d'un coup (8 à 9 px
+    // d'écran). C'est `trajetDirect` qui la change, au rendu de la page, en même temps que la capsule et le « + » — qui, eux,
+    // étaient fluides sur la vidéo, parce qu'ils ne partent qu'une fois la page dessinée. La position, elle, vise toujours
+    // la place finale dès le toucher (v1306) : elle tourne sur la puce graphique et ne gèle pas.
     setActivePreview(idx);
   };
   const onBarPointerMove = (e) => {
@@ -1568,7 +1568,7 @@ function MobileTabBar({ tabs, current, onSelect, onMore, onNouvelle, avecPlus = 
       const avecPlusCible = (g.hover === iCourant || !avecPlusPour) ? avecPlus : !!avecPlusPour(tabs[g.hover].id);
       const rects = rectsPour(avecPlusCible);
       ind.style.setProperty('--tx', rects[g.hover].left + 'px');
-      ind.style.width = rects[g.hover].width + 'px';
+      // Pas de largeur ici non plus (29/11/2026) : elle change au rendu de la page, avec la capsule (cf. l'appui).
     }
     const t = tabs[g.hover];
     // Relâcher sur l'onglet courant = re-tap (remonter en haut, géré
