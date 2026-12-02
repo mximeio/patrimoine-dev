@@ -475,6 +475,17 @@ function consumeOpen(type) {
   return null;
 }
 
+// LE DÉPART D'UNE LIGNE POINTÉE quand les pointées sont masquées (03/12/2026, maquette `_maquettes/Mockup-Coche-Delai/`, choix
+// de l'utilisateur : « 1 s », puis « Fondu + repli »). La ligne reste entière 1 s, coche visible — un second toucher la décoche —,
+// s'efface en 0,2 s, puis sa place se referme en 0,25 s. Avant : fondu dès le toucher et disparition à 0,38 s, la coche à peine
+// vue et la ligne suivante remontant sous le doigt. « Réduire les animations » : 1 s, puis la ligne disparaît d'un coup.
+// Pure : les étapes et leur durée, jouées par `OpsSection` (checking.js).
+function etapesDepartLigne(reduit) {
+  return reduit
+    ? [{ phase: 'tenue', ms: 1000 }]
+    : [{ phase: 'tenue', ms: 1000 }, { phase: 'sortie', ms: 200 }, { phase: 'repli', ms: 250 }];
+}
+
 // Libellé du module Compte courant : pluriel si toggle multi-comptes activé.
 function checkingModuleLabel(profile) {
   return profile?.modulesEnabled?.multiCheckingAccounts ? 'Comptes courants' : 'Compte courant';

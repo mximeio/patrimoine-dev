@@ -1707,11 +1707,48 @@ function OpsSection({ items, onChange, mKey, datesMode, trEnabled, trRefundAmoun
   const hideActive = !!hidePointed && !frozen;
   const pointedCount = items.filter(it => it.pointed).length;
 
-  // Pointage pendant le masquage : la ligne reste rendue ~380ms avec un
-  // fondu avant de disparaître (feedback « c'est fait »).
-  const [fading, setFading] = useState(() => new Set());
-  const fadeTimers = useRef({});
-  useEffect(() => () => { Object.values(fadeTimers.current).forEach(clearTimeout); }, []);
+  // Pointage pendant le masquage (03/12/2026) : la ligne ne part pas tout de suite — 1 s entière et décochable, puis fondu,
+  // puis sa place se referme (`etapesDepartLigne`, utils.js). `depart` : id → 'tenue' | 'sortie' | 'repli' ; une ligne
+  // pointée reste rendue tant qu'elle y figure. Avant : un fondu immédiat de 380 ms (Set `fading`).
+  const [depart, setDepart] = useState(() => new Map());
+  const departTimers = useRef({});
+  const listeRef = useRef(null);
+  useEffect(() => () => { Object.values(departTimers.current).forEach(clearTimeout); }, []);
+  const poserPhase = (id, phase) => setDepart(prev => {
+    const n = new Map(prev);
+    if (phase) n.set(id, phase); else n.delete(id);
+    return n;
+  });
+  const elementDeLigne = (id) => {
+    const cible = listeRef.current && listeRef.current.querySelector(`[data-locate="op-${id}"]`);
+    return cible ? (cible.closest('.tx-composite-wrap') || cible) : null;
+  };
+  const lancerDepart = (id) => {
+    const reduit = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const etapes = etapesDepartLigne(reduit);
+    let i = 0;
+    const suivante = () => {
+      if (i >= etapes.length) { delete departTimers.current[id]; poserPhase(id, null); return; }
+      const { phase, ms } = etapes[i++];
+      poserPhase(id, phase);
+      if (phase === 'repli') { const el = elementDeLigne(id); if (el) replierElement(el, ms); }
+      departTimers.current[id] = setTimeout(suivante, ms);
+    };
+    clearTimeout(departTimers.current[id]);
+    suivante();
+  };
+  const annulerDepart = (id) => { clearTimeout(departTimers.current[id]); delete departTimers.current[id]; poserPhase(id, null); };
+  // L'œil rouvert (ou le mois figé) pendant un départ : tout s'arrête, et une ligne en train de se replier retrouve sa hauteur.
+  useEffect(() => {
+    if (hideActive) return;
+    Object.keys(departTimers.current).forEach(id => {
+      clearTimeout(departTimers.current[id]);
+      const el = elementDeLigne(id);
+      if (el) el.style.cssText = '';
+    });
+    departTimers.current = {};
+    setDepart(prev => (prev.size ? new Map() : prev));
+  }, [hideActive]);
 
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null); // item en cours d'édition (null = création)
@@ -1734,12 +1771,12 @@ function OpsSection({ items, onChange, mKey, datesMode, trEnabled, trRefundAmoun
 
   const updateItem = (idx, patch) => {
     const it = items[idx];
-    if (hideActive && it && patch.pointed === true && !it.pointed) {
-      setFading(prev => { const n = new Set(prev); n.add(it.id); return n; });
-      clearTimeout(fadeTimers.current[it.id]);
-      fadeTimers.current[it.id] = setTimeout(() => {
-        setFading(prev => { const n = new Set(prev); n.delete(it.id); return n; });
-      }, 380);
+    if (hideActive && it && 'pointed' in patch) {
+      const phase = depart.get(it.id);
+      // En train de partir (fondu ou repli) : le geste n'a plus d'effet — la ligne ne revient pas à mi-chemin.
+      if (phase && phase !== 'tenue') return;
+      if (patch.pointed === true && !it.pointed) lancerDepart(it.id);
+      else if (patch.pointed === false && phase === 'tenue') annulerDepart(it.id);
     }
     onChange(items.map((x, i) => i === idx ? { ...x, ...patch } : x));
   };
@@ -1904,9 +1941,9 @@ function OpsSection({ items, onChange, mKey, datesMode, trEnabled, trRefundAmoun
         )}
         </div>
       </div>
-      <div className="tx-list" style={{ '--amt-w': amountColVar(items) }}>
+      <div className="tx-list" ref={listeRef} style={{ '--amt-w': amountColVar(items) }}>
         {(datesMode ? sortItemsBySortKey(items, (it) => it.date || '') : items)
-          .filter(item => !hideActive || !item.pointed || fading.has(item.id))
+          .filter(item => !hideActive || !item.pointed || depart.has(item.id))
           .map((item) => {
           const idx = items.findIndex(x => x.id === item.id);
           const disp = getCheckingOpDisplay(item);
@@ -1924,7 +1961,7 @@ function OpsSection({ items, onChange, mKey, datesMode, trEnabled, trRefundAmoun
                 onDrop={onDrop}
                 datesMode={datesMode}
                 noDrag={noDrag}
-                fading={fading.has(item.id)}
+                partant={hideActive && (depart.get(item.id) === 'sortie' || depart.get(item.id) === 'repli')}
                 mKey={mKey}
               />
             );
@@ -1944,7 +1981,7 @@ function OpsSection({ items, onChange, mKey, datesMode, trEnabled, trRefundAmoun
               onDrop={onDrop}
               datesMode={datesMode}
               noDrag={noDrag}
-              fading={fading.has(item.id)}
+              partant={hideActive && (depart.get(item.id) === 'sortie' || depart.get(item.id) === 'repli')}
               mKey={mKey}
             />
           );
@@ -1954,7 +1991,7 @@ function OpsSection({ items, onChange, mKey, datesMode, trEnabled, trRefundAmoun
         )}
         {/* Tout est pointé : la liste masquée ne devient jamais un vide
             inquiétant (v509). */}
-        {items.length > 0 && hideActive && items.every(it => it.pointed) && fading.size === 0 && (
+        {items.length > 0 && hideActive && items.every(it => it.pointed) && depart.size === 0 && (
           <div className="ops-all-done">
             <div className="ops-all-done-big">✓ Tout est pointé</div>
             {pointedCount} ligne{pointedCount > 1 ? 's' : ''} masquée{pointedCount > 1 ? 's' : ''} — la pastille en haut les affiche.
@@ -2328,7 +2365,24 @@ function OperationForm({ initial, onSubmit, onDelete, trEnabled, hasGlobalTRRefu
 // Plus d'ouverture de la modification au clic / toucher du libellé (15/11/2026, décision de l'utilisateur : « il y a un bouton
 // crayon, ce n'est pas pour rien ») — elle datait de la v1140, quand la ligne n'avait plus de crayon. Seul le crayon modifie.
 
-function SimpleTxRow({ item, variant, scope, list, index, onUpdate, onRemove, onEdit, onDrop, datesMode, mKey, noDrag = false, fading = false }) {
+// Referme la place d'une ligne qui part (03/12/2026, `etapesDepartLigne`) : la hauteur RÉELLE est mesurée — une ligne
+// composée ouverte est plus haute qu'une ligne simple —, puis hauteur, marges intérieures et traits passent à 0. Styles en
+// ligne posés hors de React : aucune de ces lignes n'a de prop `style`, et la ligne est démontée juste après.
+function replierElement(el, ms) {
+  const cs = getComputedStyle(el);
+  const s = el.style;
+  const cotes = ['paddingTop', 'paddingBottom', 'marginTop', 'marginBottom', 'borderTopWidth', 'borderBottomWidth'];
+  s.overflow = 'hidden';
+  s.minHeight = '0px';
+  s.height = el.offsetHeight + 'px';
+  cotes.forEach(p => { s[p] = cs[p]; });
+  void el.offsetHeight; // fixe le point de départ avant la transition
+  s.transition = `height ${ms}ms ease, padding ${ms}ms ease, margin ${ms}ms ease, border-width ${ms}ms ease`;
+  s.height = '0px';
+  cotes.forEach(p => { s[p] = '0px'; });
+}
+
+function SimpleTxRow({ item, variant, scope, list, index, onUpdate, onRemove, onEdit, onDrop, datesMode, mKey, noDrag = false, partant = false }) {
   // En mode dates OU mois figé (noDrag, v489) : pas de drag handle ni de
   // drop target — plus d'attribut draggable, de curseur de prise ni
   // d'info-bulle « Glisser pour réorganiser ».
@@ -2339,7 +2393,7 @@ function SimpleTxRow({ item, variant, scope, list, index, onUpdate, onRemove, on
   const handleRef = dndOff ? null : dragRef;
   const labelText = (item.label || '').trim();
   return (
-    <div ref={rowRef} data-locate={`op-${item.id}`} className={`tx-row ${onEdit ? 'with-edit' : ''} ${item.pointed ? '' : 'unpointed'} ${item.isTRRefund ? 'auto' : ''} ${fading ? 'fading' : ''}`}>
+    <div ref={rowRef} data-locate={`op-${item.id}`} className={`tx-row ${onEdit ? 'with-edit' : ''} ${item.pointed ? '' : 'unpointed'} ${item.isTRRefund ? 'auto' : ''} ${partant ? 'depart-efface' : ''}`}>
       <span ref={handleRef} className={`tx-icon tx-grip ${variant} ${dndOff ? 'no-drag' : ''}`} title={dndOff ? '' : 'Glisser pour réorganiser'}><Icon name="poignee" size={14} /></span>
       {/* Zone de tap élargie (v538, idée 10) : toute la hauteur de la
           colonne, sans déborder sur la poignée — plus facile au pouce. */}
@@ -2376,7 +2430,7 @@ function SimpleTxRow({ item, variant, scope, list, index, onUpdate, onRemove, on
   );
 }
 
-function CompositeTxRow({ item, variant, scope, list, index, expanded, onToggle, onUpdate, onRemove, onEdit, onDrop, datesMode, mKey, noDrag = false, fading = false }) {
+function CompositeTxRow({ item, variant, scope, list, index, expanded, onToggle, onUpdate, onRemove, onEdit, onDrop, datesMode, mKey, noDrag = false, partant = false }) {
   const total = r2((item.components || []).reduce((s, c) => s + (c.amount || 0), 0));
   // Sync amount si drift
   useEffect(() => {
@@ -2392,7 +2446,7 @@ function CompositeTxRow({ item, variant, scope, list, index, expanded, onToggle,
 
   const labelText = (item.label || '').trim();
   return (
-    <div className={`tx-composite-wrap ${expanded ? 'expanded' : ''} ${item.pointed ? '' : 'unpointed'} ${fading ? 'fading' : ''}`}>
+    <div className={`tx-composite-wrap ${expanded ? 'expanded' : ''} ${item.pointed ? '' : 'unpointed'} ${partant ? 'depart-efface' : ''}`}>
       <div ref={rowRef} data-locate={`op-${item.id}`} className={`tx-row composite-row ${onEdit ? 'with-edit' : ''} ${item.pointed ? '' : 'unpointed'}`}>
         <span ref={handleRef} className={`tx-icon tx-grip ${variant || 'expense'} ${dndOff ? 'no-drag' : ''}`} title={dndOff ? '' : 'Glisser pour réorganiser'}><Icon name="poignee" size={14} /></span>
         <div className="tx-check-hit" onClick={() => onUpdate({ pointed: !item.pointed })} title={item.pointed ? 'Pointé' : 'Prévisionnel'}>
