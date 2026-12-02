@@ -75,15 +75,6 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Patrimoine" />
-  <!-- IMAGE DE LANCEMENT iPhone — ESSAI sur DEV (02/12/2026, décision de l'utilisateur). Sans elle, l'iPhone affiche un écran
-       noir pendant qu'il relance l'app après une longue absence (~0,2 s, vu sur vidéo). Image blanche, comme le fond de l'app.
-       ⚠️ L'iPhone ne l'utilise que si la taille correspond EXACTEMENT à son écran : une ligne par taille (ici 440 × 956 points
-       à ×3, iPhone 16/17 Pro Max), une par orientation. ⚠️ Il la lirait à l'ajout à l'écran d'accueil (non vérifié) : retirer
-       l'icône et la remettre pour la voir. -->
-  <link rel="apple-touch-startup-image" href="lancement-1320x2868.png"
-        media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-  <link rel="apple-touch-startup-image" href="lancement-2868x1320.png"
-        media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" />
   <!-- Manifest PWA : permet l'installation Android/Chrome (nom, icônes, mode
        standalone, couleur de thème, écran de démarrage).
        Sélection DYNAMIQUE : sous /patrimoine-dev/ (dépôt GitHub Pages de
