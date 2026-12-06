@@ -118,10 +118,13 @@ function Modal({ title, onClose, children, size = 'md', noDirtyGuard = false, di
   const ouvertureRef = useRef(0);          // taille d'ouverture figée (px), 0 hors feuille de téléphone
   const prendreRef = useRef(null);         // { y0, dy, h0, pts, bouge }
   const dernierGesteRef = useRef(0);       // fin du dernier glisser : le clic qui suit n'est pas un toucher
-  const toucheeRef = useRef(false);        // la feuille a été prise ou sa poignée touchée : on ne la recale plus
+  const toucheeRef = useRef(false);        // la feuille a été prise ou sa poignée touchée : plus de recalage SEC (cf. `suivre`)
   const [grande, setGrande] = useState(false);
   // Une liste ouverte EN GRAND d'emblée y reste : elle se comporte comme un formulaire, sa poignée rebondit (DEV v1260).
   const [ouverteEnGrand, setOuverteEnGrand] = useState(false);
+  // Copies pour `suivre`, appelée hors rendu (observateur de contenu) : elle doit lire l'état du moment, pas celui de l'ouverture.
+  const grandeRef = useRef(false); grandeRef.current = grande;
+  const ouverteEnGrandRef = useRef(false); ouverteEnGrandRef.current = ouverteEnGrand;
   // DEUX SORTES DE FEUILLES (DEV v1258, proposition de l'utilisateur) : les LISTES qui grandissent avec les données (prop
   // `liste` : Paramètres, répartition des charges, récurrents, tickets resto payés, toutes les opérations, réglages et mise à
   // jour groupée des enveloppes, calculer un versement) s'ouvrent entières ou en grand (cf. `figer`) et la poignée les fait passer de leur taille d'ouverture
@@ -268,10 +271,11 @@ function Modal({ title, onClose, children, size = 'md', noDirtyGuard = false, di
   useLayoutEffect(() => {
     const m = modalRef.current;
     if (!m) return undefined;
-    // L'OUVERTURE D'UNE LISTE (DEV v1259, règle de l'utilisateur) : ENTIÈRE, à la taille de son contenu du moment, puis cette
-    // taille reste (ce qui s'ajoute ensuite défile dedans, et la poignée l'ouvre en grand si besoin) ; si son contenu dépasse
-    // déjà l'écran, elle s'ouvre EN GRAND d'emblée et y reste (DEV v1260 : plus de 60 % — on ne descend jamais sous la taille
-    // d'ouverture) ; sa poignée rebondit alors, comme celle d'un formulaire.
+    // L'OUVERTURE D'UNE LISTE (DEV v1259, règle de l'utilisateur) : ENTIÈRE, à la taille de son contenu du moment ; si son
+    // contenu dépasse déjà l'écran, elle s'ouvre EN GRAND d'emblée et y reste (DEV v1260 : plus de 60 % — on ne descend jamais
+    // sous la taille d'ouverture) ; sa poignée rebondit alors, comme celle d'un formulaire. Quand son contenu change ENSUITE
+    // (une ligne ajoutée ou supprimée), elle SUIT ce contenu : cf. `suivre` — ce qui s'ajoutait défilait dedans jusqu'au
+    // 06/12/2026, et le bouton d'ajout, posé sous la liste, passait sous le bord de la fenêtre.
     const figer = () => {
       m.style.height = '';
       if (!feuilleTel()) { ouvertureRef.current = 0; setFeuille(false); setGrande(false); setOuverteEnGrand(false); return; }
@@ -286,15 +290,47 @@ function Modal({ title, onClose, children, size = 'md', noDirtyGuard = false, di
       setGrande(enGrand);
       setOuverteEnGrand(enGrand);
     };
+    // LE CONTENU D'UNE LISTE CHANGE APRÈS L'OUVERTURE (06/12/2026, relevé de l'utilisateur sur « Tickets resto payés » : après
+    // un ajout, la fenêtre gardait sa hauteur et coupait le bouton « Nouveau paiement TR »). La feuille glisse vers la hauteur de
+    // son nouveau contenu (0,26 s, comme la poignée ; instantané si « réduire les animations »), dans les deux sens :
+    //   - à sa taille d'ouverture : elle prend la nouvelle hauteur ; si le contenu atteint le haut de l'écran, elle s'arrête sous
+    //     la barre d'état et passe « ouverte en grand » (sa poignée rebondit) ; une suppression la fait redescendre ;
+    //   - agrandie à la poignée : elle reste en grand ; seule la taille où la poignée la ramène suit le contenu.
+    // Ordinateur et paysage : rien, la hauteur y suit déjà le contenu (CSS). Pas pendant un geste : la feuille est au doigt.
+    // Toutes les listes en profitent (récurrents, réglages, Paramètres…) : leur bouton d'ajout est posé de la même façon.
+    const suivre = () => {
+      if (!feuilleTel() || !ouvertureRef.current || prendreRef.current) return;
+      const avant = m.offsetHeight;
+      const transitionAvant = m.style.transition;
+      m.style.transition = 'none';
+      m.style.height = '';
+      const naturelle = m.offsetHeight, plafond = plafondFeuille();
+      m.style.height = avant + 'px';
+      const enGrand = naturelle >= plafond - 2;
+      ouvertureRef.current = enGrand ? plafond : naturelle;
+      if (grandeRef.current && !ouverteEnGrandRef.current && !enGrand) { m.style.transition = transitionAvant; return; }
+      const cible = enGrand ? plafond : naturelle;
+      setGrande(enGrand);
+      setOuverteEnGrand(enGrand);
+      if (Math.abs(cible - avant) < 2) { m.style.height = cible + 'px'; m.style.transition = transitionAvant; return; }
+      void m.offsetHeight;   // part de la hauteur d'avant, posée juste au-dessus
+      const duree = animationsReduites() ? 0 : 260;
+      window.clearTimeout(animRef.current.fin);
+      m.style.transition = duree ? `height ${duree}ms cubic-bezier(0.32, 0.72, 0, 1)` : '';
+      m.style.height = cible + 'px';
+      animRef.current.fin = window.setTimeout(() => { if (modalRef.current) modalRef.current.style.transition = ''; }, duree + 20);
+    };
     toucheeRef.current = false;
     figer();
     // Une partie du contenu peut arriver APRÈS l'ouverture (la liste des sauvegardes des Paramètres, lue en base : +90 px
-    // mesurés). Pendant 1,5 s, tant qu'on n'a pas touché la feuille, elle se recale sur ce qui arrive ; ensuite, sa taille reste.
+    // mesurés). Pendant 1,5 s, tant qu'on n'a pas touché la feuille, elle se recale SEC sur ce qui arrive (l'ouverture n'est
+    // pas finie) ; ensuite, ou une fois touchée, elle suit son contenu en glissant (`suivre`).
     const debut = Date.now();
     const b = bodyRef.current;
     const mo = (liste && b) ? new MutationObserver(() => {
-      if (Date.now() - debut > 1500) { mo.disconnect(); return; }
-      if (!toucheeRef.current && feuilleTel()) figer();
+      if (!feuilleTel()) return;
+      if (!toucheeRef.current && Date.now() - debut <= 1500) figer();
+      else suivre();
     }) : null;
     if (mo) mo.observe(b, { childList: true, subtree: true, characterData: true });
     const mq = window.matchMedia ? window.matchMedia('(max-width: 640px) and (orientation: portrait)') : null;
