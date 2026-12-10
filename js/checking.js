@@ -2406,10 +2406,10 @@ function OperationForm({ initial, onSubmit, onDelete, trEnabled, hasGlobalTRRefu
 // dit ce que l'app a reçu ; à côté, le temps écoulé depuis le toucher précédent :
 //   gris   = toucher reçu, mais aucun clic (Safari l'a avalé)        bleu = clic hors de la zone d'une case
 //   orange = clic sur une case, sans suite (mois figé…)             vert = case cochée ou décochée
-//   rouge  = clic sur une case ignoré (ligne en train de partir)
+//   rouge  = clic sur une case ignoré (ligne en train de partir)  violet = clic parti sur une AUTRE case que celle touchée
 // Un ANNEAU, sans fond : la case reste visible dedans. Hors de React à dessein : un calque de mesure, posé une fois, qui ne doit rien changer au rendu ni au geste (pointer-events: none).
 const TEMOIN_TOUCHER = { pose: false, dernier: null, precedent: 0 };
-const COULEURS_TEMOIN = { recu: '#64748b', hors: '#2563eb', case: '#ea7600', ok: '#16a34a', ignore: '#dc2626' };
+const COULEURS_TEMOIN = { recu: '#64748b', hors: '#2563eb', case: '#ea7600', ok: '#16a34a', ignore: '#dc2626', ailleurs: '#9333ea' };
 function temoinToucherActif() {
   return typeof location !== 'undefined' && location.pathname.indexOf('/patrimoine-dev/') === 0;
 }
@@ -2434,7 +2434,7 @@ function poserTemoinToucher() {
       el.appendChild(t);
     }
     document.body.appendChild(el);
-    const p = { el, id: e.pointerId, t: e.timeStamp, etat: null };
+    const p = { el, id: e.pointerId, t: e.timeStamp, etat: null, caseTouchee: e.target && e.target.closest ? e.target.closest('.tx-check-hit') : null };
     peindreTemoin(p, 'recu');
     TEMOIN_TOUCHER.dernier = p;
     setTimeout(() => { el.style.opacity = '0'; }, 2600);
@@ -2448,7 +2448,9 @@ function poserTemoinToucher() {
   document.addEventListener('click', (e) => {
     const p = TEMOIN_TOUCHER.dernier;
     if (!p || p.etat !== 'recu' || e.timeStamp - p.t > 1500) return;
-    peindreTemoin(p, e.target && e.target.closest && e.target.closest('.tx-check-hit') ? 'case' : 'hors');
+    const caseCliquee = e.target && e.target.closest ? e.target.closest('.tx-check-hit') : null;
+    // Violet : le double-toucher d'iOS envoyait le second clic sur la case du toucher PRÉCÉDENT (vidéos du 10/12/2026).
+    peindreTemoin(p, !caseCliquee ? 'hors' : (caseCliquee !== p.caseTouchee ? 'ailleurs' : 'case'));
   }, true);
 }
 function noterTemoinToucher(etat) {
