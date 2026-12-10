@@ -1727,6 +1727,7 @@ function OpsSection({ items, onChange, mKey, datesMode, trEnabled, trRefundAmoun
   const [depart, setDepart] = useState(() => new Map());
   const departTimers = useRef({});
   const listeRef = useRef(null);
+  useEffect(() => { poserRattrapageToucher(); }, []); // le toucher détourné par iOS (cf. poserRattrapageToucher)
   const repliActif = useRef(null);
   const enAttenteDeRepli = useRef([]);
   const arreterLeRepli = () => {
@@ -2396,6 +2397,78 @@ function OperationForm({ initial, onSubmit, onDelete, trEnabled, hasGlobalTRRefu
 
 // Plus d'ouverture de la modification au clic / toucher du libellé (15/11/2026, décision de l'utilisateur : « il y a un bouton
 // crayon, ce n'est pas pour rien ») — elle datait de la v1140, quand la ligne n'avait plus de crayon. Seul le crayon modifie.
+
+// RATTRAPAGE DU TOUCHER DÉTOURNÉ PAR iOS (10/12/2026). Quand on pointe très vite, iOS envoie parfois le clic d'un toucher sur
+// la case du toucher PRÉCÉDENT : elle se recoche ou se redécoche, et la case visée ne bouge pas. Vu avec un témoin dans trois
+// vidéos iPhone (anneaux violets) ; `touch-action: manipulation` (styles.css, `.tx-check-hit`) l'a rendu rare, pas nul.
+// On NE remplace PAS le clic d'iOS — refusé par l'utilisateur : un raté de notre part cocherait la mauvaise ligne sans que ça se
+// voie. On n'agit que dans le cas d'erreur, reconnaissable à coup sûr :
+//   - le doigt s'est posé ET levé sur une case B, sans glisser (> 10 px) ni être repris par un défilement (pointercancel) ;
+//   - le clic arrive sur une AUTRE case A, celle qui vient de recevoir le clic précédent, moins de 0,5 s avant.
+// Alors ce clic est avalé et rejoué sur B : il passe par React et par le verrou du mois figé, comme un vrai clic. Hors de ce cas,
+// rien ne change (souris, clavier, défilement, toucher hors d'une case, double toucher sur la même case). Hors de React à dessein :
+// un écouteur posé une fois sur `document`, en capture, AVANT la racine de React.
+// 🚧 Témoin TEMPORAIRE, DEV seulement (à retirer avant le dépôt PROD, verrou dans tests.js) : rien quand tout va bien ; un anneau
+// violet quand le rattrapage a corrigé un clic ; un anneau rouge quand un toucher sur une case n'a abouti à aucun clic sur elle.
+const RATTRAPAGE = { pose: false, toucher: null, dernierClic: null, rejeu: false };
+const RATTRAPAGE_FENETRE_MS = 500;
+const RATTRAPAGE_GLISSE_PX = 10;
+function caseDuToucher(cible) { return cible && cible.closest ? cible.closest('.tx-check-hit') : null; }
+function temoinRattrapageActif() {
+  return typeof location !== 'undefined' && location.pathname.indexOf('/patrimoine-dev/') === 0;
+}
+function anneauTemoinRattrapage(x, y, couleur) {
+  if (!temoinRattrapageActif()) return;
+  const el = document.createElement('div');
+  el.style.cssText = `position: fixed; left: ${x - 15}px; top: ${y - 15}px; width: 30px; height: 30px; border-radius: 50%; `
+    + `border: 3px solid ${couleur}; background: transparent; box-sizing: border-box; pointer-events: none; z-index: 2147483647; transition: opacity 0.4s;`;
+  document.body.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; }, 2600);
+  setTimeout(() => { el.remove(); }, 3100);
+}
+function poserRattrapageToucher() {
+  if (RATTRAPAGE.pose || typeof document === 'undefined') return;
+  RATTRAPAGE.pose = true;
+  document.addEventListener('pointerdown', (e) => {
+    RATTRAPAGE.toucher = e.pointerType !== 'touch' ? null
+      : { id: e.pointerId, x: e.clientX, y: e.clientY, cible: caseDuToucher(e.target), leve: false, annule: false, servi: false, rejoue: false };
+  }, true);
+  document.addEventListener('pointermove', (e) => {
+    const t = RATTRAPAGE.toucher;
+    if (t && t.id === e.pointerId && Math.hypot(e.clientX - t.x, e.clientY - t.y) > RATTRAPAGE_GLISSE_PX) t.annule = true;
+  }, true);
+  document.addEventListener('pointercancel', (e) => {
+    const t = RATTRAPAGE.toucher;
+    if (t && t.id === e.pointerId) t.annule = true;
+  }, true);
+  document.addEventListener('pointerup', (e) => {
+    const t = RATTRAPAGE.toucher;
+    if (!t || t.id !== e.pointerId || t.annule || !t.cible) return;
+    t.leve = true;
+    setTimeout(() => { if (!t.servi) anneauTemoinRattrapage(t.x, t.y, '#dc2626'); }, 700);
+  }, true);
+  document.addEventListener('click', (e) => {
+    const h = caseDuToucher(e.target);
+    if (!h || RATTRAPAGE.rejeu) return;
+    const t = RATTRAPAGE.toucher, d = RATTRAPAGE.dernierClic;
+    if (t && t.leve && !t.annule && !t.servi && t.cible && t.cible !== h && t.cible.isConnected
+        && d && d.el === h && e.timeStamp - d.t < RATTRAPAGE_FENETRE_MS) {
+      e.preventDefault();
+      e.stopPropagation();
+      t.servi = true;
+      t.rejoue = true;
+      anneauTemoinRattrapage(t.x, t.y, '#9333ea');
+      RATTRAPAGE.rejeu = true;
+      try { t.cible.click(); } finally { RATTRAPAGE.rejeu = false; }
+      RATTRAPAGE.dernierClic = { el: t.cible, t: e.timeStamp };
+      return;
+    }
+    // Si iOS envoyait EN PLUS le vrai clic sur B après le rejeu, il basculerait B une seconde fois : on l'avale.
+    if (t && t.rejoue && h === t.cible) { e.preventDefault(); e.stopPropagation(); return; }
+    if (t && h === t.cible) t.servi = true;
+    RATTRAPAGE.dernierClic = { el: h, t: e.timeStamp };
+  }, true);
+}
 
 // LE REPLI « D'UN BLOC » d'une ligne qui part (10/12/2026, `decalagesDuRepli` dans utils.js pour le pourquoi). La ligne, déjà
 // effacée, garde sa place ; ce qui la suit remonte de sa hauteur RÉELLE (une ligne composée ouverte est plus haute qu'une ligne
