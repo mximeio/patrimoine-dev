@@ -2132,8 +2132,11 @@ button.stat-card {
   touch-action: manipulation;
   /* ⚠️ touch-action: manipulation (10/12/2026, deux vidéos iPhone avec le témoin des touchers) : sans lui, deux touchers à moins
      de ~0,22 s faisaient un DOUBLE-TOUCHER pour iOS, qui envoyait le second clic sur la case du PREMIER — elle se recochait ou se
-     redécochait aussitôt, et la ligne visée ne bougeait pas (5 touchers rapides, 1 seul retenu). Ainsi, chaque toucher clique là
-     où il tombe. Ne pas le retirer : c'est ce qui permet de pointer vite. */
+     redécochait aussitôt, et la ligne visée ne bougeait pas (5 touchers rapides, 1 seul retenu). Avec lui, la vidéo de contrôle
+     (v1359) : tous les touchers espacés de plus de 0,19 s retenus, 2 sur 7 encore détournés en dessous. Ne pas le retirer.
+     Résidu ACCEPTÉ (décision de l'utilisateur, 10/12/2026) : lire le toucher côté app (cocher au pointerup, avaler le clic d'iOS)
+     le supprimerait, mais remplacerait le chemin de toutes les cases — un raté de notre part cocherait la mauvaise ligne sans
+     que ce se voie, là où le détournement d'iOS est rare et visible. On laisse la main à iOS. */
 }
 /* Mode "Gestion des dates" : le drag & drop est désactivé, on retire
    donc le cursor:grab pour ne pas suggérer une interaction qui n'existe plus. */
