@@ -1735,6 +1735,7 @@ function OpsSection({ items, onChange, mKey, datesMode, trEnabled, trRefundAmoun
     enAttenteDeRepli.current = [];
   };
   useEffect(() => () => { Object.values(departTimers.current).forEach(clearTimeout); arreterLeRepli(); }, []);
+  useEffect(() => { poserTemoinToucher(); }, []); // 🚧 témoin des touchers, DEV seulement — à retirer avant la PROD
   const poserPhase = (id, phase) => setDepart(prev => {
     const n = new Map(prev);
     if (phase) n.set(id, phase); else n.delete(id);
@@ -1806,10 +1807,11 @@ function OpsSection({ items, onChange, mKey, datesMode, trEnabled, trRefundAmoun
     if (hideActive && it && 'pointed' in patch) {
       const phase = depart.get(it.id);
       // En train de partir (fondu ou repli) : le geste n'a plus d'effet — la ligne ne revient pas à mi-chemin.
-      if (phase && phase !== 'tenue') return;
+      if (phase && phase !== 'tenue') { if ('pointed' in patch) noterTemoinToucher('ignore'); return; }
       if (patch.pointed === true && !it.pointed) lancerDepart(it.id);
       else if (patch.pointed === false && phase === 'tenue') annulerDepart(it.id);
     }
+    if ('pointed' in patch) noterTemoinToucher('ok'); // 🚧 témoin des touchers, DEV seulement (cf. poserTemoinToucher)
     onChange(items.map((x, i) => i === idx ? { ...x, ...patch } : x));
   };
   const removeItem = (idx) => {
@@ -2396,6 +2398,63 @@ function OperationForm({ initial, onSubmit, onDelete, trEnabled, hasGlobalTRRefu
 
 // Plus d'ouverture de la modification au clic / toucher du libellé (15/11/2026, décision de l'utilisateur : « il y a un bouton
 // crayon, ce n'est pas pour rien ») — elle datait de la v1140, quand la ligne n'avait plus de crayon. Seul le crayon modifie.
+
+// 🚧 TÉMOIN DES TOUCHERS — TEMPORAIRE, DEV SEULEMENT (10/12/2026). À RETIRER AVANT LE DÉPÔT EN PROD (verrou dans tests.js).
+// L'utilisateur perd des touchers quand il pointe très vite. Trois causes possibles, que la vidéo seule ne sépare pas (un
+// enregistrement d'écran ne montre pas le doigt) : Safari qui prend deux touchers pour un double-toucher et n'envoie pas le second
+// clic, le pouce tombé dans l'espace neutre entre deux zones (v1357), une ligne déjà en train de partir. Un rond sous chaque doigt
+// dit ce que l'app a reçu ; à côté, le temps écoulé depuis le toucher précédent :
+//   gris   = toucher reçu, mais aucun clic (Safari l'a avalé)        bleu = clic hors de la zone d'une case
+//   orange = clic sur une case, sans suite (mois figé…)             vert = case cochée ou décochée
+//   rouge  = clic sur une case ignoré (ligne en train de partir)
+// Un ANNEAU, sans fond : la case reste visible dedans. Hors de React à dessein : un calque de mesure, posé une fois, qui ne doit rien changer au rendu ni au geste (pointer-events: none).
+const TEMOIN_TOUCHER = { pose: false, dernier: null, precedent: 0 };
+const COULEURS_TEMOIN = { recu: '#64748b', hors: '#2563eb', case: '#ea7600', ok: '#16a34a', ignore: '#dc2626' };
+function temoinToucherActif() {
+  return typeof location !== 'undefined' && location.pathname.indexOf('/patrimoine-dev/') === 0;
+}
+function peindreTemoin(p, etat) {
+  p.etat = etat;
+  p.el.style.borderColor = COULEURS_TEMOIN[etat];
+}
+function poserTemoinToucher() {
+  if (TEMOIN_TOUCHER.pose || !temoinToucherActif()) return;
+  TEMOIN_TOUCHER.pose = true;
+  document.addEventListener('pointerdown', (e) => {
+    const ecart = TEMOIN_TOUCHER.precedent ? Math.round(e.timeStamp - TEMOIN_TOUCHER.precedent) : null;
+    TEMOIN_TOUCHER.precedent = e.timeStamp;
+    const el = document.createElement('div');
+    el.style.cssText = `position: fixed; left: ${e.clientX - 15}px; top: ${e.clientY - 15}px; width: 30px; height: 30px; border-radius: 50%; `
+      + 'border: 3px solid; background: transparent; box-sizing: border-box; pointer-events: none; z-index: 2147483647; transition: opacity 0.4s;';
+    if (ecart !== null && ecart < 3000) {
+      const t = document.createElement('span');
+      t.textContent = `${ecart} ms`;
+      t.style.cssText = 'position: absolute; left: 32px; top: 6px; font: 600 11px/1 -apple-system, sans-serif; color: #0f172a; '
+        + 'background: #ffffff; padding: 2px 4px; border-radius: 4px; white-space: nowrap; box-shadow: 0 0 0 1px #cbd5e1;';
+      el.appendChild(t);
+    }
+    document.body.appendChild(el);
+    const p = { el, id: e.pointerId, t: e.timeStamp, etat: null };
+    peindreTemoin(p, 'recu');
+    TEMOIN_TOUCHER.dernier = p;
+    setTimeout(() => { el.style.opacity = '0'; }, 2600);
+    setTimeout(() => { el.remove(); }, 3100);
+  }, true);
+  // Un défilement annule le toucher : son rond disparaît, ce n'était pas un toucher perdu.
+  document.addEventListener('pointercancel', (e) => {
+    const p = TEMOIN_TOUCHER.dernier;
+    if (p && p.id === e.pointerId && p.etat === 'recu') { p.el.remove(); TEMOIN_TOUCHER.dernier = null; }
+  }, true);
+  document.addEventListener('click', (e) => {
+    const p = TEMOIN_TOUCHER.dernier;
+    if (!p || p.etat !== 'recu' || e.timeStamp - p.t > 1500) return;
+    peindreTemoin(p, e.target && e.target.closest && e.target.closest('.tx-check-hit') ? 'case' : 'hors');
+  }, true);
+}
+function noterTemoinToucher(etat) {
+  const p = TEMOIN_TOUCHER.dernier;
+  if (p && p.etat === 'case') peindreTemoin(p, etat);
+}
 
 // LE REPLI « D'UN BLOC » d'une ligne qui part (10/12/2026, `decalagesDuRepli` dans utils.js pour le pourquoi). La ligne, déjà
 // effacée, garde sa place ; ce qui la suit remonte de sa hauteur RÉELLE (une ligne composée ouverte est plus haute qu'une ligne
