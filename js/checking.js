@@ -2428,24 +2428,11 @@ function OperationForm({ initial, onSubmit, onDelete, trEnabled, hasGlobalTRRefu
 // Alors ce clic est avalé et rejoué sur B : il passe par React et par le verrou du mois figé, comme un vrai clic. Hors de ce cas,
 // rien ne change (souris, clavier, défilement, toucher hors d'une case, double toucher sur la même case). Hors de React à dessein :
 // un écouteur posé une fois sur `document`, en capture, AVANT la racine de React.
-// 🚧 Témoin TEMPORAIRE, DEV seulement (à retirer avant le dépôt PROD, verrou dans tests.js) : rien quand tout va bien ; un anneau
-// violet quand le rattrapage a corrigé un clic ; un anneau rouge quand un toucher sur une case n'a abouti à aucun clic sur elle.
+// Vu sur l'iPhone avec un témoin (DEV v1361-v1362, retiré en v1363) : cinq clics détournés en deux vidéos, tous rattrapés.
 const RATTRAPAGE = { pose: false, toucher: null, dernierClic: null, rejeu: false };
 const RATTRAPAGE_FENETRE_MS = 500;
 const RATTRAPAGE_GLISSE_PX = 10;
 function caseDuToucher(cible) { return cible && cible.closest ? cible.closest('.tx-check-hit') : null; }
-function temoinRattrapageActif() {
-  return typeof location !== 'undefined' && location.pathname.indexOf('/patrimoine-dev/') === 0;
-}
-function anneauTemoinRattrapage(x, y, couleur) {
-  if (!temoinRattrapageActif()) return;
-  const el = document.createElement('div');
-  el.style.cssText = `position: fixed; left: ${x - 15}px; top: ${y - 15}px; width: 30px; height: 30px; border-radius: 50%; `
-    + `border: 3px solid ${couleur}; background: transparent; box-sizing: border-box; pointer-events: none; z-index: 2147483647; transition: opacity 0.4s;`;
-  document.body.appendChild(el);
-  setTimeout(() => { el.style.opacity = '0'; }, 2600);
-  setTimeout(() => { el.remove(); }, 3100);
-}
 function poserRattrapageToucher() {
   if (RATTRAPAGE.pose || typeof document === 'undefined') return;
   RATTRAPAGE.pose = true;
@@ -2465,7 +2452,6 @@ function poserRattrapageToucher() {
     const t = RATTRAPAGE.toucher;
     if (!t || t.id !== e.pointerId || t.annule || !t.cible) return;
     t.leve = true;
-    setTimeout(() => { if (!t.servi) anneauTemoinRattrapage(t.x, t.y, '#dc2626'); }, 700);
   }, true);
   document.addEventListener('click', (e) => {
     const h = caseDuToucher(e.target);
@@ -2477,7 +2463,6 @@ function poserRattrapageToucher() {
       e.stopPropagation();
       t.servi = true;
       t.rejoue = true;
-      anneauTemoinRattrapage(t.x, t.y, '#9333ea');
       RATTRAPAGE.rejeu = true;
       try { t.cible.click(); } finally { RATTRAPAGE.rejeu = false; }
       RATTRAPAGE.dernierClic = { el: t.cible, t: e.timeStamp };
