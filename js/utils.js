@@ -494,9 +494,13 @@ function etapesDepartLigne(reduit) {
 // le navigateur la remonte (`descendu` = de combien on a défilé, `resteSous` = ce qui reste à défiler sous l'écran) : alors ce qui
 // est AU-DESSUS de la ligne descend à l'écran, au lieu que ce qui est dessous remonte. Renvoie les deux déplacements, en px :
 // `dessus` (≥ 0) pour ce qui précède la ligne, `dessous` (≤ 0) pour ce qui la suit. Pure.
+// ⚠️ Moins de 2 px, on ne bouge rien (vidéo iPhone du 10/12/2026, DEV v1355) : sur une page qui ne défilait pas, le dessus
+// descendait d'un point pendant le repli puis remontait d'un coup à la fin — un reste de défilement d'un point, que l'iPhone ne
+// ramène pas quand la page raccourcit.
 function decalagesDuRepli(hauteur, descendu, resteSous) {
   const h = Math.max(0, hauteur || 0);
-  const ramene = Math.max(0, Math.min(h - Math.max(0, resteSous || 0), Math.max(0, descendu || 0)));
+  let ramene = Math.max(0, Math.min(h - Math.max(0, resteSous || 0), Math.max(0, descendu || 0)));
+  if (ramene < 2) ramene = 0;
   return { dessus: ramene, dessous: (ramene - h) || 0 }; // `|| 0` : pas de -0
 }
 
