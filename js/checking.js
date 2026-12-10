@@ -1730,10 +1730,24 @@ function OpsSection({ items, onChange, mKey, datesMode, trEnabled, trRefundAmoun
   useEffect(() => { poserRattrapageToucher(); }, []); // le toucher détourné par iOS (cf. poserRattrapageToucher)
   const repliActif = useRef(null);
   const enAttenteDeRepli = useRef([]);
+  // Rien ne bouge tant qu'on pointe (10/12/2026, `resteAvantRepli` dans utils.js pour le pourquoi). Chaque geste de pointage
+  // relance la seconde des lignes encore « tenues » (elles restent visibles et décochables), et aucun repli ne commence avant
+  // PAUSE_AVANT_REPLI_MS sans geste. Une ligne déjà en fondu garde sa place, effacée, jusqu'à la pause.
+  const PAUSE_AVANT_REPLI_MS = 1000;
+  const tenues = useRef(new Map());          // id → { suivante, ms } des lignes encore dans leur seconde
+  const dernierPointage = useRef(-Infinity); // performance.now() du dernier geste de pointage en mode masqué
+  const noterPointage = () => {
+    dernierPointage.current = performance.now();
+    tenues.current.forEach((t, id) => {
+      clearTimeout(departTimers.current[id]);
+      departTimers.current[id] = setTimeout(t.suivante, t.ms);
+    });
+  };
   const arreterLeRepli = () => {
     if (repliActif.current) effacerDecalages(repliActif.current.poses);
     repliActif.current = null;
     enAttenteDeRepli.current = [];
+    tenues.current.clear();
   };
   useEffect(() => () => { Object.values(departTimers.current).forEach(clearTimeout); arreterLeRepli(); }, []);
   const poserPhase = (id, phase) => setDepart(prev => {
@@ -1750,9 +1764,14 @@ function OpsSection({ items, onChange, mKey, datesMode, trEnabled, trRefundAmoun
     const etapes = etapesDepartLigne(reduit);
     let i = 0;
     const suivante = () => {
-      if (i >= etapes.length) { delete departTimers.current[id]; poserPhase(id, null); return; }
+      // Ce qui fait bouger la liste attend la fin de la rafale : le repli, ou le retrait direct si « Réduire les animations ».
+      const bouge = i < etapes.length ? etapes[i].phase === 'repli' : reduit;
+      const reste = bouge ? resteAvantRepli(dernierPointage.current, performance.now(), PAUSE_AVANT_REPLI_MS) : 0;
+      if (reste > 0) { departTimers.current[id] = setTimeout(suivante, reste); return; }
+      if (i >= etapes.length) { delete departTimers.current[id]; tenues.current.delete(id); poserPhase(id, null); return; }
       if (etapes[i].phase === 'repli' && repliActif.current) { enAttenteDeRepli.current.push(suivante); return; }
       const { phase, ms } = etapes[i++];
+      if (phase === 'tenue') tenues.current.set(id, { suivante, ms }); else tenues.current.delete(id);
       poserPhase(id, phase);
       if (phase === 'repli') {
         const el = elementDeLigne(id);
@@ -1763,7 +1782,7 @@ function OpsSection({ items, onChange, mKey, datesMode, trEnabled, trRefundAmoun
     clearTimeout(departTimers.current[id]);
     suivante();
   };
-  const annulerDepart = (id) => { clearTimeout(departTimers.current[id]); delete departTimers.current[id]; poserPhase(id, null); };
+  const annulerDepart = (id) => { clearTimeout(departTimers.current[id]); delete departTimers.current[id]; tenues.current.delete(id); poserPhase(id, null); };
   // Fin d'un repli : la ligne vient d'être retirée (commit React) — les déplacements s'effacent AVANT que l'image soit peinte,
   // donc rien ne bouge à l'écran. Puis le repli suivant, s'il attendait : il mesure la page telle qu'elle est maintenant.
   useLayoutEffect(() => {
@@ -1808,6 +1827,7 @@ function OpsSection({ items, onChange, mKey, datesMode, trEnabled, trRefundAmoun
       const phase = depart.get(it.id);
       // En train de partir (fondu ou repli) : le geste n'a plus d'effet — la ligne ne revient pas à mi-chemin.
       if (phase && phase !== 'tenue') return;
+      noterPointage(); // un geste de pointage : rien ne se replie avant la pause
       if (patch.pointed === true && !it.pointed) lancerDepart(it.id);
       else if (patch.pointed === false && phase === 'tenue') annulerDepart(it.id);
     }

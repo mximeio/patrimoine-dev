@@ -486,6 +486,15 @@ function etapesDepartLigne(reduit) {
     : [{ phase: 'tenue', ms: 1000 }, { phase: 'sortie', ms: 200 }, { phase: 'repli', ms: 250 }];
 }
 
+// ATTENDRE LA FIN DE LA RAFALE (10/12/2026, vidéo iPhone de la DEV v1361, choix de l'utilisateur). En pointant vite, du bas
+// vers le haut, page défilée jusqu'en bas, chaque repli faisait descendre les lignes du dessus : la liste bougeait sous le doigt
+// pendant toute la rafale, et un toucher est tombé entre deux cases. Désormais rien ne se replie tant qu'on pointe : il faut
+// `pause` ms sans geste de pointage. Renvoie ce qu'il reste à attendre, en ms (0 = on peut replier). Pure.
+function resteAvantRepli(dernierPointage, maintenant, pause) {
+  const reste = (dernierPointage || 0) + (pause || 0) - (maintenant || 0);
+  return reste > 0 ? reste : 0;
+}
+
 // LE REPLI « D'UN BLOC » (10/12/2026, option 2 du rang 5, choix de l'utilisateur). Le repli de la v1350 animait la HAUTEUR de la
 // ligne : la page se recalcule à chaque image, et l'iPhone en mode économie d'énergie tombait à 30 images/s (vidéo du 03/12/2026).
 // Ici la ligne effacée garde sa place, et ce qui l'entoure se DÉPLACE (`transform`, calculé à part du dessin de la page) ; à la fin,
