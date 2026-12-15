@@ -1,7 +1,14 @@
 # ============================================================
-#  Compilation JSX + déploiement Pages
+#  Compilation JSX + déploiement Firebase Hosting et Pages
 #  À placer dans .github/workflows/deploy.yml
 #  Prérequis : Settings → Pages → Source = « GitHub Actions »
+#              Settings → Secrets → Actions : FIREBASE_SERVICE_ACCOUNT (clé JSON
+#              d'un compte de service limité à « Administrateur Firebase Hosting »
+#              et « Lecteur de clés API »)
+#
+#  Deux adresses : Firebase Hosting (la bonne) et GitHub Pages (l'ancienne).
+#  Pages sert l'app tant que la nouvelle adresse n'est pas validée, puis la
+#  page de renvoi : c'est PAGES_SERT, plus bas, et lui seul, qui bascule.
 #
 #  Modèle : le dépôt ne contient QUE des sources. Le workflow assemble le
 #  site dans _site/ (statiques + JSX compilé), y applique le numéro de
@@ -47,10 +54,19 @@ env:
   # remettrait à zéro. Si ça arrive, relever VERSION_BASE en conséquence.
   VERSION_BASE: 900
   TARGET: es2020
+  # L'adresse propre : projet Firebase, et nom du site dans ce projet.
+  FIREBASE_PROJET: patrimoine-dev-79e27
+  FIREBASE_SITE: patrimoine-dev-79e27
+  # Ce que sert l'ANCIENNE adresse (GitHub Pages) : « appli » ou « renvoi ».
+  # Passer à « renvoi » une fois la nouvelle adresse validée sur l'iPhone.
+  # Revenir à « appli » annule la bascule.
+  PAGES_SERT: appli
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.new }}
     steps:
       # ⚠️ Versions des actions relevées sur les releases GitHub le 30/07/2026,
       # pas devinées. Montées ensemble pour sortir du runtime Node 20 déprécié.
@@ -87,9 +103,13 @@ jobs:
           echo "$n fichiers dans js/"
           test "$n" -ge 17 || { echo "::error::$n fichier(s) dans js/, 17 attendus."; exit 1; }
           for f in index.html styles.css sw.js manifest.json manifest-dev.json \
-                   apple-touch-icon.png icon-192.png icon-512.png icon-maskable-512.png; do
+                   apple-touch-icon.png icon-192.png icon-512.png icon-maskable-512.png \
+                   firebase.json renvoi/index.html renvoi/renvoi.js renvoi/sw.js; do
             test -f "$f" || { echo "::error::$f est absent du dépôt."; exit 1; }
           done
+          case "$PAGES_SERT" in appli|renvoi) ;; *)
+            echo "::error::PAGES_SERT vaut « $PAGES_SERT », attendu « appli » ou « renvoi »."; exit 1 ;;
+          esac
           # index.html doit être la variante SANS Babel : sinon on déploierait
           # une app qui recompile dans le navigateur en croyant le contraire.
           if grep -q 'text/babel' index.html; then
@@ -172,12 +192,42 @@ jobs:
             echo "::error::du JSX subsiste dans le code compilé"; exit 1
           fi
 
+          # 4) chaque script en ligne est autorisé par son empreinte dans le
+          #    Content-Security-Policy. Sinon le navigateur le bloque EN SILENCE :
+          #    plus de numéro de version, et le manifest de PROD sur DEV.
+          python3 - <<'PY'
+          import base64, hashlib, re, sys
+          h = open('index.html', encoding='utf-8').read()
+          csp = re.search(r'http-equiv="Content-Security-Policy" content="(.*?)"', h, re.S).group(1)
+          scripts = re.findall(r'<script>(.*?)</script>', h, re.S)
+          for i, s in enumerate(scripts, 1):
+              e = "'sha256-%s'" % base64.b64encode(hashlib.sha256(s.encode()).digest()).decode()
+              if e not in csp:
+                  sys.exit("::error::script en ligne n° %d : empreinte %s absente du CSP" % (i, e))
+          print("%d scripts en ligne autorisés par le CSP" % len(scripts))
+          PY
+
           node --check sw.js
           echo "$(ls -1 js/*.js | wc -l) fichiers contrôlés — OK"
 
+      # Le nom du site est ajouté ici : firebase.json reste identique sur les
+      # deux dépôts.
+      - name: Préparer les deux publications
+        run: |
+          mkdir -p _hosting
+          cp -r _site _hosting/_site
+          jq --arg site "$FIREBASE_SITE" '.hosting.site = $site' firebase.json > _hosting/firebase.json
+          if [ "$PAGES_SERT" = "renvoi" ]; then cp -r renvoi _pages; else cp -r _site _pages; fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: hosting
+          path: _hosting
+          retention-days: 7
+
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: _site
+          path: _pages
 
       - name: Résumé
         run: |
@@ -186,13 +236,56 @@ jobs:
             echo ""
             echo "- $(ls -1 _site/js/*.js | wc -l) fichiers compilés (esbuild, cible ${{ env.TARGET }})"
             echo "- Version appliquée à index.html et sw.js"
-            echo "- Babel absent, APP_SHELL complet, sw.js valide"
+            echo "- Babel absent, APP_SHELL complet, sw.js valide, empreintes du CSP à jour"
+            echo "- Nouvelle adresse : https://$FIREBASE_SITE.web.app"
+            echo "- Ancienne adresse (GitHub Pages) : $PAGES_SERT"
             echo ""
             echo "Vérifier dans l'app : menu « ⋯ » doit afficher **v${{ steps.ver.outputs.new }}**"
           } >> "$GITHUB_STEP_SUMMARY"
 
-  deploy:
+  # ----------------------------------------------------------
+  #  La nouvelle adresse. AVANT Pages : l'ancienne ne doit jamais renvoyer
+  #  vers un site qui n'a pas été publié.
+  # ----------------------------------------------------------
+  hosting:
     needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: hosting
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      # Installé AVANT que la clé n'existe sur la machine, et sans scripts
+      # d'installation. Version figée : la relever sur npm, pas la deviner.
+      - name: Installer firebase-tools
+        run: npm install --global --ignore-scripts firebase-tools@15.39.0
+      - name: Publier sur Firebase Hosting
+        env:
+          CLE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/cle.json
+        run: |
+          test -n "$CLE" || { echo "::error::le secret FIREBASE_SERVICE_ACCOUNT est absent du dépôt."; exit 1; }
+          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+          (umask 077; printf '%s' "$CLE" > "$GOOGLE_APPLICATION_CREDENTIALS")
+          firebase deploy --only hosting --project "$FIREBASE_PROJET" --non-interactive \
+            --message "v${{ needs.build.outputs.version }}"
+      - name: Contrôler la version servie
+        run: |
+          v="?v=${{ needs.build.outputs.version }}"
+          for i in 1 2 3 4 5 6; do
+            if curl -fsS "https://$FIREBASE_SITE.web.app/" | grep -qF "app-build\" content=\"$v\""; then
+              echo "$v servie par https://$FIREBASE_SITE.web.app"; exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::la version $v n'est pas servie par https://$FIREBASE_SITE.web.app"; exit 1
+
+  deploy:
+    needs: [build, hosting]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
