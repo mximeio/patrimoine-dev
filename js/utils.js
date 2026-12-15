@@ -477,7 +477,7 @@ function consumeOpen(type) {
 
 // LE DÉPART DES LIGNES POINTÉES quand les pointées sont masquées. Elles restent entières 1 s après le DERNIER geste de pointage,
 // coche visible — un second toucher décoche —, puis partent toutes ensemble (15/12/2026, maquette « Départ groupé des lignes
-// cochées », choix « B · Enchaîné ») : fondu de 0,16 s (styles.css), et la liste se referme en UN mouvement de 0,34 s, qui commence
+// cochées », choix « B · Enchaîné ») : fondu de 0,16 s (styles.css), et la liste se referme en UN mouvement de 0,42 s, qui commence
 // 0,09 s après le début du fondu, quand il est presque fini. Avant : fondu, puis un repli de 0,25 s PAR LIGNE, soit 1,48 s mesurées
 // et des arrêts visibles pour cinq lignes.
 // L'attente vaut pour toute la rafale (10/12/2026, vidéo iPhone de la DEV v1361) : la liste bougeait sous le doigt pendant qu'on
@@ -486,7 +486,7 @@ function consumeOpen(type) {
 function etapesDepartLigne(reduit) {
   return reduit
     ? [{ phase: 'tenue', ms: 1000 }]
-    : [{ phase: 'tenue', ms: 1000 }, { phase: 'sortie', ms: 90 }, { phase: 'repli', ms: 340 }];
+    : [{ phase: 'tenue', ms: 1000 }, { phase: 'sortie', ms: 90 }, { phase: 'repli', ms: 420 }];
 }
 
 // LE REPLI « D'UN BLOC » (10/12/2026, option 2 du rang 5, choix de l'utilisateur). Le repli de la v1350 animait la HAUTEUR de la

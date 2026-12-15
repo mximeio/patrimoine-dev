@@ -1723,7 +1723,7 @@ function OpsSection({ items, onChange, mKey, datesMode, trEnabled, trRefundAmoun
   // 'tenue' | 'sortie' | 'repli' ; une ligne pointée reste rendue tant qu'elle y figure.
   // DEUX minuteurs pour tout le groupe, jamais un par ligne (15/12/2026) : la pause, relancée par chaque geste, et l'enchaînement
   // fondu → repli → retrait. Un geste pendant le fondu suspend le repli : la liste ne bouge pas sous le doigt, et les lignes déjà
-  // effacées partent avec les suivantes. Un repli commencé va au bout (0,34 s), bien avant la fin de la pause suivante (1 s).
+  // effacées partent avec les suivantes. Un repli commencé va au bout (0,42 s), bien avant la fin de la pause suivante (1 s).
   const [depart, setDepart] = useState(() => new Map());
   const departRef = useRef(depart);
   departRef.current = depart;
@@ -2491,7 +2491,9 @@ function defileurDe(el) {
   }
   return document.scrollingElement || document.documentElement;
 }
-const COURBE_REPLI = 'cubic-bezier(.3, 0, .1, 1)'; // départ doux pendant la fin du fondu, arrivée posée
+// Mouvement régulier plutôt que vif : plusieurs lignes parties d'un coup font un grand trajet, et l'iPhone en économie d'énergie
+// affiche moins d'images. Avec (.3, 0, .1, 1) en 0,34 s, cinq lignes faisaient 35 px entre deux images, contre 17 ici.
+const COURBE_REPLI = 'cubic-bezier(.3, .1, .4, 1)';
 function remonterDUnBloc(partantes, ms) {
   if (!partantes.length) return [];
   const liste = partantes[0].parentElement;
