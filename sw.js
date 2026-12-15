@@ -126,6 +126,10 @@ self.addEventListener('fetch', (event) => {
   try { url = new URL(req.url); } catch (e) { return; }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
   if (PASSTHROUGH_HOSTS.indexOf(url.hostname) !== -1) return;
+  // Firebase Hosting réserve `/__/` sur chaque site (page « Mot de passe
+  // oublié » : /__/auth/action). Le site y est servi à la RACINE, donc ce
+  // service worker la verrait passer et la rangerait à la place de l'app.
+  if (url.origin === self.location.origin && url.pathname.indexOf('/__/') === 0) return;
 
   // Navigation (démarrage de la PWA) : RÉSEAU d'abord — index.html n'est
   // pas versionné, c'est lui qui porte les ?v= des autres — puis cache si hors ligne.
@@ -133,8 +137,11 @@ self.addEventListener('fetch', (event) => {
     event.respondWith((async () => {
       try {
         const fresh = await fetch(req);
-        const cache = await caches.open(CACHE);
-        cache.put('index.html', fresh.clone());
+        // `ok` seulement : une page 404 ne doit pas remplacer l'app hors ligne.
+        if (fresh.ok) {
+          const cache = await caches.open(CACHE);
+          cache.put('index.html', fresh.clone());
+        }
         return fresh;
       } catch (e) {
         const cached = await caches.match('index.html');
