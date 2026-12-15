@@ -60,7 +60,7 @@ env:
   # Ce que sert l'ANCIENNE adresse (GitHub Pages) : « appli » ou « renvoi ».
   # Passer à « renvoi » une fois la nouvelle adresse validée sur l'iPhone.
   # Revenir à « appli » annule la bascule.
-  PAGES_SERT: appli
+  PAGES_SERT: renvoi
 
 jobs:
   build:
