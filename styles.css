@@ -4612,24 +4612,15 @@ button.stat-card {
 }
 
 /* ============================================================
-   iOS 27, PWA standalone, portrait : titre flou en haut de l'écran
+   APP INSTALLÉE, PORTRAIT : la page remonte de 6 px (16/12/2026, choix de l'utilisateur)
    ------------------------------------------------------------
-   Constat : sans rien de particulier, le titre placé à sa position
-   normale (padding-top de 10 px) apparaît flou/délavé par l'effet de
-   bord supérieur d'iOS 27.
-   Testé sur iPhone réel (iOS 27) :
-     • un vrai élément DOM position: fixed, opaque, collé en haut,
-       de 6 px ou plus → le flou disparaît ;
-     • le même en 3 px → le flou revient ;
-     • un pseudo-élément body::before équivalent → sans effet.
-   D'où `.ios-top-edge-probe` (index.html, juste après <body>) : un vrai
-   nœud, pas un pseudo-élément, et pas moins de 6 px. En fixed, il ne
-   prend aucune place dans le layout. Il remplace l'ancien dégagement
-   `max(..., 35px)` du titre, qui coûtait ~25 px de hauteur utile.
-   Limité au smartphone portrait en PWA standalone, comme ce dernier.
+   iOS réserve déjà 62 px à l'heure, dont 23 de blanc sous elle. Pas plus de 6 : la chip de mois (32 px) dépasse la ligne de
+   titre de 4 px en haut, il lui en reste 4 sous la zone de l'heure. La bande anti-flou d'iOS 27 (22/09 → 16/12/2026) est
+   retirée : iOS 27.3 a corrigé le flou. Avant la 27.3, le titre redevient flou (PIEGES.md, « LE VOILE iOS 27 »).
    ============================================================ */
-/* ⏸ ESSAI iOS 27.3 (16/12/2026) : parade RETIRÉE pour voir si iOS a corrigé le flou (WebKit 190659242). À remettre par `git revert`. */
-.ios-top-edge-probe { display: none; }
+@media (max-width: 640px) and (orientation: portrait) {
+  html.pwa-standalone .title-row { padding-top: calc(env(safe-area-inset-top, 0px) + 4px); }
+}
 
 /* ============================================================
    PAYSAGE TÉLÉPHONE — la barre basse reste en place (cohérence
