@@ -270,7 +270,8 @@ function App() {
   // anticipés d'`App`, comme tout hook (§8 de CLAUDE.md).
   useEffect(() => { document.documentElement.dataset.rubrique = moduleName || ''; }, [moduleName]);
   // Écran à ~30 images/s (économie d'énergie de l'iPhone) : les fenêtres s'ouvrent autrement — cf. `rythmeEstLent` (utils.js).
-  useEffect(() => surveillerRythme(), []);
+  // ⏸ ESSAI (16/12/2026) : mesure coupée, donc l'ouverture d'avant partout — à comparer avec la PROD v715. À remettre par `git revert`.
+  // useEffect(() => surveillerRythme(), []);
   const [toast, setToast] = useState(null);
   const [showSearch, setShowSearch] = useState(false);
   // En-tête de SOUS-PAGE (15/08/2026) : `{ nom, onBack }` quand une sous-page est
