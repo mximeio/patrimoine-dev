@@ -4628,38 +4628,8 @@ button.stat-card {
    `max(..., 35px)` du titre, qui coûtait ~25 px de hauteur utile.
    Limité au smartphone portrait en PWA standalone, comme ce dernier.
    ============================================================ */
+/* ⏸ ESSAI iOS 27.3 (16/12/2026) : parade RETIRÉE pour voir si iOS a corrigé le flou (WebKit 190659242). À remettre par `git revert`. */
 .ios-top-edge-probe { display: none; }
-@media (max-width: 640px) and (orientation: portrait) {
-  html.pwa-standalone .ios-top-edge-probe {
-    display: block;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 6px;
-    background: var(--bg);
-    pointer-events: none;
-    z-index: 55;
-  }
-  /* Constaté sur iPhone : tant que le probe est affiché, iOS teinte la barre
-     de statut en clair, même sous un voile ouvert (en prod, elle s'assombrit
-     avec le voile). Un voile couvre le titre : on retire le probe.
-     Essayé sans succès : teinter le probe de la couleur du voile et le passer
-     au-dessus (avec ou sans transition) — la barre de statut reste blanche. */
-  html.pwa-standalone:has(.modal-overlay, .search-overlay, .sheet-backdrop) .ios-top-edge-probe {
-    display: none;
-  }
-  /* La zone qui défile commence SOUS la bande (DEV v1088) : posée par-dessus,
-     la bande opaque coupait le haut de la barre de défilement d'iOS (constaté
-     par l'utilisateur sur iPhone). La bordure a la couleur du fond et la même
-     hauteur que la bande, donc rien ne bouge à l'écran ; le titre rend ces 6 px
-     dans sa marge (10 → 4) pour rester exactement à sa place.
-     ⚠️ Changer la hauteur de la bande oblige à changer ces deux valeurs. */
-  html.pwa-standalone .main-container { border-top: 6px solid var(--bg); }
-  html.pwa-standalone .title-row {
-    padding-top: calc(env(safe-area-inset-top, 0px) + 4px);
-  }
-}
 
 /* ============================================================
    PAYSAGE TÉLÉPHONE — la barre basse reste en place (cohérence
