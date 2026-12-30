@@ -464,7 +464,7 @@ function PhysicalPricesForm({ items, onSubmit, onDirtyChange, showToast }) {
               <span className="maj-sup-lbl">
                 <span className="maj-sup-t">
                   <b>{a.name}</b>
-                  <span>{piecesTxt(d.qty)}{a.priceUpdatedAt ? ` · ${fmt(Number(a.unitCurrentPrice) || 0)} € le ${fmtDate(a.priceUpdatedAt)}` : ''}</span>
+                  <span className="maj-sup-court">{piecesTxt(d.qty)}{a.priceUpdatedAt ? ` · ${fmt(Number(a.unitCurrentPrice) || 0)} € le ${fmtDate(a.priceUpdatedAt)}` : ''}</span>
                 </span>
                 {c && <DeltaMontant valeur={r2(d.qty * (c.prix - c.avant))} />}
               </span>
