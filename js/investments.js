@@ -268,15 +268,12 @@ function PortfolioListRow({ portfolio, colorIndex, total, onClick }) {
   // cohérent avec ce qui est affiché dans le hero et dans la liste.
   const weight = total > 0 ? (stats.totalValue / total) * 100 : 0;
   const positive = stats.totalGain >= 0;
-  // Avatar à la teinte de la RUBRIQUE, comme la maquette C' (15/11/2026, décision de l'utilisateur) : il prenait une couleur
-  // par enveloppe (PORTFOLIO_PALETTE). Le point de couleur de la fenêtre « Mettre à jour les valeurs » est retiré aussi (DEV v1202).
-  const color = MODULE_COLORS.investments;
   const etfCount = (portfolio.data?.etfs || []).length;
   const lastDate = portfolio.data?.currentValuesDate;
 
   return (
     <button className="portfolio-list-row" data-locate={`pf-${portfolio.id}`} onClick={onClick} aria-label={`Ouvrir ${portfolio.name}`}>
-      <div className="portfolio-list-icon portfolio-list-av" style={{ background: fondPastille(color), color: couleurIcone(color) }}>
+      <div className="portfolio-list-icon portfolio-list-av" style={pastillePleine('investments')}>
         {initiales(portfolio.name)}
       </div>
       <div className="portfolio-list-main">
@@ -1463,6 +1460,7 @@ function UpdateAllValuesModal({ ctx, onClose }) {
             <button type="button" className="maj-env-head" aria-expanded={ouverte}
               onClick={() => setOuvertes(o => ({ ...o, [p.id]: !o[p.id] }))}>
               <span className="maj-env-id" style={{ flex: 1 }}>
+                <PastilleEntite module="investments" nom={p.name} />
                 <span className="maj-env-nom">{p.name}</span>
               </span>
               {/* Repliée, la ligne porte le montant ET son delta — comme le

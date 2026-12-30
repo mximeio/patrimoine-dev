@@ -388,9 +388,9 @@ function RubriqueSquelette({ rubrique, page = {} }) {
   }
 
   // Une ligne de liste des pages « livrets » et « enveloppes » (`SavingsListRow`, `PortfolioListRow`).
-  const ligneListe = (i, couleur, deuxLignes) => (
+  const ligneListe = (i, module, deuxLignes) => (
     <button key={i} type="button" className="portfolio-list-row" tabIndex={-1} aria-hidden="true">
-      <div className="portfolio-list-icon portfolio-list-av" style={{ background: fondPastille(couleur) }} />
+      <div className="portfolio-list-icon portfolio-list-av" style={pastillePleine(module)} />
       <div className="portfolio-list-main">
         <div className="portfolio-list-name">{barre('sq-lib', { width: largeurs[(i + 2) % largeurs.length] })}</div>
         <div className="portfolio-list-sub">{barre('sq-sub')}</div>
@@ -418,7 +418,7 @@ function RubriqueSquelette({ rubrique, page = {} }) {
       </div>
       <div className="section-block">
         {entete('savings', 'piggy', "Mes comptes d'épargne", n('lignes'))}
-        <div>{Array.from({ length: n('lignes') }, (_, i) => ligneListe(i, MODULE_COLORS.savings, false))}</div>
+        <div>{Array.from({ length: n('lignes') }, (_, i) => ligneListe(i, 'savings', false))}</div>
       </div>
     </>);
   }
@@ -442,7 +442,7 @@ function RubriqueSquelette({ rubrique, page = {} }) {
       </div>
       <div className="section-block">
         {entete('invest', 'layers', 'Mes enveloppes', n('lignes'))}
-        <div>{Array.from({ length: n('lignes') }, (_, i) => ligneListe(i, MODULE_COLORS.investments, true))}</div>
+        <div>{Array.from({ length: n('lignes') }, (_, i) => ligneListe(i, 'investments', true))}</div>
       </div>
     </>);
   }

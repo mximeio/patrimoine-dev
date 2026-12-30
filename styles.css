@@ -1697,7 +1697,9 @@ input[type="month"] {
    de l'utilisateur, CLAUDE.md §7 point 7 bis) : une enveloppe est un titre de groupe de 15 px, ses supports entre des traits. */
 .modal .maj-env { background: none; border: 0; border-radius: 0; padding: 0; margin-bottom: 0; overflow: visible; }
 .modal .maj-env-nom, .modal .maj-env-montant { font-weight: 500; font-size: 14px; } /* comme dans « Mes enveloppes » (30/12/2026) : repliée, c'est une ligne de liste, pas un titre */
-.modal .maj-env-head { min-height: 48px; }
+.modal .maj-env-head { min-height: var(--ligne-moyen); }
+.modal .maj-env-id { gap: 10px; }
+.maj-env-id .support-icon { width: 34px; height: 34px; border-radius: var(--r-touche); }
 .modal .maj-env-lignes, .modal .maj-env:not(:has(.maj-env-lignes)) { border-bottom: 1px solid var(--border); }
 .modal .maj-env:has(.maj-env-lignes) + .maj-env { margin-top: 16px; }
 .modal .maj-env--modifiee::before { left: calc(-1 * var(--bord-fen)); }
@@ -5188,7 +5190,7 @@ button.cp-seg-item { cursor: pointer; }
 .cp-lbl { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 14px; line-height: 1.35; }
 .maj-sup-lbl .support-icon { margin-right: 3px; } /* 10 px avec l'écart de 7 de la ligne, comme .cp-lbl */
 /* Très petit téléphone : la pastille prendrait la place de l'écart et du code (mesuré à 320 px, 30/12/2026). */
-@media (max-width: 360px) { .maj-sup .support-icon, .cp-lbl .support-icon { display: none; } }
+@media (max-width: 360px) { .maj-sup .support-icon, .cp-lbl .support-icon, .maj-env-id .support-icon { display: none; } }
 .cp-lbl-t { display: block; flex: 1 1 0; min-width: 0;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @supports (overflow: clip) { .cp-lbl-t { overflow-x: clip; overflow-y: visible; } } /* la zone à toucher du nom reste entière en hauteur */

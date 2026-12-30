@@ -1304,6 +1304,16 @@ function EmptyState({ icon, title, hint }) {
   );
 }
 
+// La pastille d'un compte, d'un livret, d'une enveloppe (pleine) ou d'un actif (pâle) dans une FENÊTRE : règle de `pastillePleine`.
+function PastilleEntite({ module, nom }) {
+  const couleur = MODULE_COLORS[module] || COLORS.accent;
+  return (
+    <span className="support-icon" aria-hidden="true" style={pastillePleine(module) || { background: fondPastille(couleur), color: couleurIcone(couleur) }}>
+      {initiales(nom)}
+    </span>
+  );
+}
+
 // La fenêtre « ⋯ › Réglages » d'une liste (harmonisation des rubriques, 26/11/2026) : une ligne par compte, livret, enveloppe ou
 // actif — pastille d'initiales, nom, une ligne de détail, crayon — puis le bouton d'ajout. UNE recette pour les quatre rubriques
 // (compte courant en multi, épargne, investissements, actifs physiques) : la fenêtre des actifs physiques (v1316) en est le modèle.
@@ -1311,13 +1321,12 @@ function EmptyState({ icon, title, hint }) {
 // ⚠️ Le bouton d'ajout se pose SUR LA MARGE de la fenêtre, sans pied de liste (`.section-footer`, celui des pages) : la v1316 le
 // mettait à 14 px de plus à gauche et 12 en bas, relevé par l'utilisateur le 26/11/2026.
 function ListeReglages({ module, elements, onModifier, libelleAjout, onAjouter, vide }) {
-  const couleur = MODULE_COLORS[module] || COLORS.accent;
   return (
     <>
       <div>
         {elements.map((e) => (
           <div key={e.id} className="support-row" data-locate={e.locate}>
-            <span className="support-icon" style={{ background: fondPastille(couleur), color: couleurIcone(couleur) }}>{initiales(e.nom)}</span>
+            <PastilleEntite module={module} nom={e.nom} />
             <div className="support-main">
               <div className="support-name">{e.nom}</div>
               <div className="support-sub">{e.sous}</div>
