@@ -1696,7 +1696,7 @@ input[type="month"] {
    dessous) séparées d'un filet, sous-total en tête. 🔴 DES LIGNES NE SONT JAMAIS DANS DU GRIS NI DANS UN CADRE (30/12/2026, règle
    de l'utilisateur, CLAUDE.md §7 point 7 bis) : une enveloppe est un titre de groupe de 15 px, ses supports entre des traits. */
 .modal .maj-env { background: none; border: 0; border-radius: 0; padding: 0; margin-bottom: 0; overflow: visible; }
-.modal .maj-env-nom, .modal .maj-env-montant { font-weight: 600; font-size: 15px; }
+.modal .maj-env-nom, .modal .maj-env-montant { font-weight: 500; font-size: 14px; } /* comme dans « Mes enveloppes » (30/12/2026) : repliée, c'est une ligne de liste, pas un titre */
 .modal .maj-env-head { min-height: 48px; }
 .modal .maj-env-lignes, .modal .maj-env:not(:has(.maj-env-lignes)) { border-bottom: 1px solid var(--border); }
 .modal .maj-env:has(.maj-env-lignes) + .maj-env { margin-top: 16px; }
