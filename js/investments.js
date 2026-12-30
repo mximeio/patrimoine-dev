@@ -946,11 +946,17 @@ function OperationsJournal({ stats, onShowAll, onAdd, onEdit, onDelete }) {
 //  Le formulaire affiche un sélecteur visuel en grille 2 cols, puis adapte
 //  les champs selon le type :
 //    - deposit  : montant
-//    - purchase : support + montant
-//    - gift     : support + valeur de marché à la réception (informative)
+//    - purchase : support + parts (facultatif) + montant
+//    - gift     : support + parts (facultatif) + valeur de marché à la réception (informative)
 //    - dividend : support distribuant + montant reçu
-//    - sale     : support + montant récupéré + coût d'acquisition vendu
+//    - sale     : support + parts vendues + montant récupéré ; les parts détenues si l'app ne les connaît pas. Le coût
+//                 d'acquisition est CALCULÉ (30/12/2026), et ne se corrige qu'en rouvrant la vente
 // ============================================================
+// Un nombre de parts : zéros coupés, six décimales au plus.
+const partsTxt = (q) => {
+  const n = Math.round((Number(q) || 0) * DECIMALES_PARTS) / DECIMALES_PARTS;
+  return `${n} part${n >= 2 ? 's' : ''}`;
+};
 function AddOperationForm({ data, initial, onSubmit, onDelete, showToast }) {
   const today = todayIso();
   // editing=true → on remplace l'opération existante au submit (par id).
@@ -961,7 +967,10 @@ function AddOperationForm({ data, initial, onSubmit, onDelete, showToast }) {
   const [date, setDate] = useState(initial?.date || today);
   const [amount, setAmount] = useState(initial?.amount ?? '');
   const [marketValue, setMarketValue] = useState(initial?.marketValue ?? '');
-  const [costBasis, setCostBasis] = useState(initial?.costBasis ?? '');
+  // `null` = calculé d'après les parts ; un nombre = saisi (l'opération rouverte garde le sien tant qu'on ne touche pas aux parts).
+  const [coutSaisi, setCoutSaisi] = useState(initial?.type === 'sale' ? (initial.costBasis ?? '') : null);
+  const [qty, setQty] = useState(initial?.qty ?? '');
+  const [qtyAvant, setQtyAvant] = useState(initial?.qtyAvant ?? '');
   const [etf, setEtf] = useState(initial?.etf || data.etfs[0]?.id || '');
   // Abonné, et pas lu à la demande : la liste déroulante plus bas doit suivre
   // la rotation de l'appareil (cf. le commentaire de son `<option>`).
@@ -983,8 +992,29 @@ function AddOperationForm({ data, initial, onSubmit, onDelete, showToast }) {
   // défaut en création : sans ça, une création intacte serait vue comme modifiée.
   // ⚠️ Les montants se comparent ARRONDIS AU CENTIME — sinon `12` et `12.00`
   // compteraient comme un changement.
+  // LES PARTS (30/12/2026). L'état du support juste AVANT cette opération : en modification elle reste à sa place dans le
+  // journal, en création elle se range à sa date, après celles du même jour.
+  const nq = parseFloat(qty) || 0;
+  const idCourant = editing ? initial.id : '__nouvelle__';
+  const avant = partsSupport(editing
+    ? data.operations.map((o) => (o.id === initial.id ? { ...o, date } : o))
+    : [...(data.operations || []), { id: idCourant, date }], etf, idCourant);
+  // Parts détenues DEMANDÉES quand l'app ne les connaît pas (`null`), ou n'en compte aucune alors qu'on en vend.
+  const demandeAvant = opType === 'sale' && !avant.qty;
+  const detenues = demandeAvant ? (parseFloat(qtyAvant) || 0) : avant.qty;
+  const coutCalcule = opType === 'sale' ? coutPartsVendues(avant.cost, detenues, nq) : null;
+  const costBasis = coutSaisi === null ? (coutCalcule ?? '') : coutSaisi;
+  // Toucher aux parts d'une vente rouverte recalcule son coût ; sans parts calculables, celui d'origine reste.
+  const recalculer = (vendues, det) => {
+    if (coutPartsVendues(avant.cost, det, vendues) !== null) setCoutSaisi(null);
+    else if (editing && initial.type === 'sale' && coutSaisi === null) setCoutSaisi(initial.costBasis ?? '');
+  };
+  const changerQty = (n) => { setQty(n); if (editing && opType === 'sale') recalculer(n, detenues); };
+  const changerQtyAvant = (n) => { setQtyAvant(n); if (editing && opType === 'sale') recalculer(nq, n); };
+
   const markDirty = React.useContext(ModalDirtyContext);
   const memeMontant = (a, b) => r2(parseFloat(a) || 0) === r2(parseFloat(b) || 0);
+  const memesParts = (a, b) => (parseFloat(a) || 0) === (parseFloat(b) || 0);
   const depart = {
     type: editing ? (initial.type || 'deposit') : 'deposit',
     date: editing ? (initial.date || today) : today,
@@ -997,7 +1027,9 @@ function AddOperationForm({ data, initial, onSubmit, onDelete, showToast }) {
     || date !== depart.date
     || !memeMontant(amount, depart.amount)
     || !memeMontant(marketValue, depart.marketValue)
-    || !memeMontant(costBasis, depart.costBasis)
+    || (editing && !memeMontant(costBasis, depart.costBasis))
+    || !memesParts(qty, editing ? initial.qty : 0)
+    || !memesParts(qtyAvant, editing ? initial.qtyAvant : 0)
     || etf !== depart.etf;
   useEffect(() => { if (markDirty) markDirty(opDirty); }, [opDirty]); // eslint-disable-line
 
@@ -1075,6 +1107,15 @@ function AddOperationForm({ data, initial, onSubmit, onDelete, showToast }) {
     if (editing && !opDirty) return refuser(showToast, REFUS.rienChange);
     if (montantVide) return refuser(showToast, REFUS.champObligatoire(nomDuMontant));
     if (needsEtf && !etf) return refuser(showToast, REFUS.supportObligatoire);
+    if (opType === 'sale') {
+      // Une vente enregistrée sans ses parts (avant le 30/12/2026) se corrige toujours sans les donner.
+      const ancienneVente = editing && initial.type === 'sale' && !(Number(initial.qty) > 0) && !nq;
+      if (!ancienneVente) {
+        if (demandeAvant && !(detenues > 0)) return refuser(showToast, 'Les parts détenues sont obligatoires.');
+        if (!(nq > 0)) return refuser(showToast, 'Les parts vendues sont obligatoires.');
+        if (nq > detenues + 1e-9) return refuser(showToast, `Tu ne détiens que ${partsTxt(detenues)} de ce support.`);
+      }
+    }
     // En édition : on garde l'id existant et on remplace l'op par id.
     // En ajout : nouvel id + append à la liste.
     const op = { id: editing ? initial.id : uid(), date, type: opType };
@@ -1092,11 +1133,13 @@ function AddOperationForm({ data, initial, onSubmit, onDelete, showToast }) {
       if (!etf || parseFloat(amount) < 0) return;
       op.etf = etf;
       op.amount = parseFloat(amount) || 0;
+      if (nq > 0) op.qty = nq; // absent = « je ne sais pas », jamais 0 (`partsSupport`)
       if (!editing) newCurrentValues[etf] = r2((newCurrentValues[etf] || 0) + op.amount);
     } else if (opType === 'gift') {
       if (!etf) return;
       op.etf = etf;
       op.marketValue = parseFloat(marketValue) || 0;
+      if (nq > 0) op.qty = nq;
       if (!editing) newCurrentValues[etf] = r2((newCurrentValues[etf] || 0) + op.marketValue);
     } else if (opType === 'dividend') {
       if (!etf || parseFloat(amount) < 0) return;
@@ -1107,7 +1150,12 @@ function AddOperationForm({ data, initial, onSubmit, onDelete, showToast }) {
       op.etf = etf;
       op.amount = parseFloat(amount) || 0;
       op.costBasis = parseFloat(costBasis) || 0;
-      if (!editing) newCurrentValues[etf] = r2(Math.max(0, (newCurrentValues[etf] || 0) - op.amount));
+      if (nq > 0) op.qty = nq;
+      if (nq > 0 && demandeAvant && detenues > 0) op.qtyAvant = detenues;
+      if (!editing) {
+        newCurrentValues[etf] = valeurApresVente({ valeur: newCurrentValues[etf], montant: op.amount, detenues, vendues: nq,
+          date, dateValeurs: data.currentValuesDate });
+      }
     }
     const operations = editing
       ? data.operations.map(o => o.id === initial.id ? op : o)
@@ -1144,6 +1192,44 @@ function AddOperationForm({ data, initial, onSubmit, onDelete, showToast }) {
     ? (parseFloat(amount) || 0) === 0
     : (parseFloat(marketValue) || 0) === 0;
 
+  // Les champs, montés une fois et rangés selon le type : seuls, ou « Parts » à côté du montant (motif des actifs physiques).
+  const avecParts = opType === 'purchase' || opType === 'sale' || opType === 'gift';
+  const champParts = (
+    <>
+      <label className="label">{opType === 'sale' ? 'Parts vendues' : 'Parts'}</label>
+      <AmountInput value={qty} onChange={changerQty} className="input" placeholder={opType === 'sale' ? '0' : 'Facultatif'} noNegative />
+    </>
+  );
+  const champMontant = (
+    <div>
+      <label className="label">{amountLabel.replace(' (€)', '')}<AideChamp>{opType === 'dividend' && 'Le cash sera crédité sur le compte (sans gonfler le « versé »).'}</AideChamp></label>
+      <div className="unite-eur"><AmountInput value={amount} onChange={(n) => setAmount(n)} className="input" placeholder="0.00" /></div>
+    </div>
+  );
+  const champValeur = (
+    <div>
+      <label className="label">Valeur de marché<AideChamp>À la réception, stockée pour l'historique. Le coût d'acquisition reste à 0 € (tu n'as rien déboursé).</AideChamp></label>
+      <div className="unite-eur"><AmountInput value={marketValue} onChange={(n) => setMarketValue(n)} className="input" placeholder="0.00" /></div>
+    </div>
+  );
+  // Les pastilles de résultat, comme la vente d'un actif physique. Vente : « — » tant que ce n'est pas calculable. Achat et
+  // réception : rien sans les parts, et le seul prix d'une part quand l'app ignore combien on en avait.
+  const montant = parseFloat(opType === 'gift' ? marketValue : amount) || 0;
+  const apres = avant.qty === null ? null : avant.qty + nq;
+  const venteLisible = nq > 0 && detenues > 0 && nq <= detenues + 1e-9;
+  const realise = r2(montant - (parseFloat(costBasis) || 0));
+  const cellules = opType === 'sale'
+    ? [{ label: 'Montant payé', court: 'Payé', value: costBasis === '' ? '—' : `${fmt(costBasis)} €` },
+      { label: 'Après la vente', court: 'Après', value: venteLisible ? partsTxt(detenues - nq) : '—' },
+      costBasis === '' || !montant ? { label: 'Plus-value réalisée', court: 'Réalisé', value: '—' }
+        : { label: 'Plus-value réalisée', court: 'Réalisé', value: `${realise > 0 ? '+' : ''}${fmt(realise)} €`,
+          classe: realise > 0 ? 'value-positive' : realise < 0 ? 'value-negative' : '' }]
+    : avecParts && nq > 0 && montant > 0
+      ? [{ label: "Prix d'une part", value: `${fmt(montant / nq)} €` },
+        apres !== null && { label: opType === 'gift' ? 'Après la réception' : "Après l'achat", court: 'Après', value: partsTxt(apres) },
+        apres !== null && { label: 'Prix de revient', court: 'Revient', value: `${fmt((avant.cost + (opType === 'gift' ? 0 : montant)) / apres)} €` }]
+      : [];
+
   return (
     <form noValidate onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {/* Sélecteur de type — grille 2 cols */}
@@ -1177,29 +1263,27 @@ function AddOperationForm({ data, initial, onSubmit, onDelete, showToast }) {
         </div>
       )}
 
-      {/* Montant — pour deposit / purchase / dividend / sale */}
-      {needsAmount && (
-        <div>
-          <label className="label">{amountLabel.replace(' (€)', '')}<AideChamp>{opType === 'dividend' && 'Le cash sera crédité sur le compte (sans gonfler le « versé »).'}</AideChamp></label>
-          <div className="unite-eur"><AmountInput value={amount} onChange={(n) => setAmount(n)} className="input" placeholder="0.00" /></div>
+      {/* Parts détenues : demandées une seule fois par support ancien, à sa première vente. */}
+      {demandeAvant && (
+        <div className="field-grid">
+          <div>
+            <label className="label">Parts détenues<AideChamp>Avant la vente, comme ton courtier les affiche. Demandé une seule fois : ensuite, l'app les compte.</AideChamp></label>
+            <AmountInput value={qtyAvant} onChange={changerQtyAvant} className="input" placeholder="Avant la vente" noNegative />
+          </div>
+          <div>{champParts}</div>
         </div>
       )}
+      {demandeAvant || !avecParts ? (needsAmount && champMontant)
+        : <div className="field-grid"><div>{champParts}</div>{opType === 'gift' ? champValeur : champMontant}</div>}
 
-      {/* Coût d'acquisition vendu — uniquement pour sale */}
-      {opType === 'sale' && (
+      {/* Le coût d'une vente ne se saisit plus : il se corrige, en rouvrant l'opération. */}
+      {opType === 'sale' && editing && (
         <div>
           <label className="label">Coût d'acquisition de la part vendue<AideChamp>Combien tu avais investi pour la part que tu revends. La différence avec le montant récupéré devient ton gain réalisé.</AideChamp></label>
-          <div className="unite-eur"><AmountInput value={costBasis} onChange={(n) => setCostBasis(n)} className="input" placeholder="0.00" /></div>
+          <div className="unite-eur"><AmountInput value={costBasis} onChange={(n) => setCoutSaisi(n)} className="input" placeholder="0.00" /></div>
         </div>
       )}
-
-      {/* Valeur de marché — uniquement pour gift */}
-      {opType === 'gift' && (
-        <div>
-          <label className="label">Valeur de marché à la réception<AideChamp>Stockée pour l'historique. Le coût d'acquisition reste à 0 € (tu n'as rien déboursé).</AideChamp></label>
-          <div className="unite-eur"><AmountInput value={marketValue} onChange={(n) => setMarketValue(n)} className="input" placeholder="0.00" /></div>
-        </div>
-      )}
+      {cellules.length > 0 && <IndicateursFenetre cellules={cellules} />}
 
       <div className="form-actions" style={{ marginTop: 4 }}>
         <button type="submit" className="btn btn-accent btn-lg">
@@ -2043,7 +2127,8 @@ function ContributionPlannerModal({ data, stats, onSubmit, onClose, showToast })
     }
     const valeursFinales = { ...(data.currentValues || {}) };
     achats.forEach((s) => {
-      ops.push({ id: uid(), type: 'purchase', date: todayIso(), etf: s.id, amount: r2(s.cost) });
+      // Les parts achetées sont GARDÉES (30/12/2026) : le plan les connaît, et l'app en a besoin pour la vente suivante.
+      ops.push({ id: uid(), type: 'purchase', date: todayIso(), etf: s.id, amount: r2(s.cost), qty: s.qty });
       // Convention d'`AddOperationForm` : un achat GONFLE la valorisation.
       valeursFinales[s.id] = r2((Number(valeursFinales[s.id]) || 0) + s.cost);
     });

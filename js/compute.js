@@ -495,6 +495,52 @@ function computePortfolioStats(data) {
 }
 
 // ============================================================
+//  LES PARTS D'UN SUPPORT (30/12/2026) — combien on en détient, et ce qu'elles ont coûté
+// ============================================================
+// `qty` est FACULTATIF sur un achat et une réception ; une vente porte `qty` et, quand l'app ne connaissait pas les parts,
+// `qtyAvant` : les parts détenues juste avant elle, saisies UNE fois. C'est un point de départ — il remplace la ressaisie de
+// tout l'historique, puisque le coût moyen n'a besoin que du total payé et du nombre de parts.
+// 🔴 UNE QUANTITÉ ABSENTE EST « JE NE SAIS PAS » (`null`), JAMAIS 0 : diviser le coût de tous les achats par les parts de
+// quelques-uns donnerait un nombre FAUX, que rien ne signalerait. Un achat sans parts rend donc le support inconnu, jusqu'à
+// la prochaine vente qui redonne `qtyAvant`.
+// ⚠️ Le coût suit `computePortfolioStats` (achats − coût des ventes) ; une réception n'y entre pas (`marketValue` n'est pas
+// un prix payé). `jusquA` = l'id d'une opération : on s'arrête juste AVANT elle.
+const DECIMALES_PARTS = 1e6; // borne d'affichage d'une somme de décimales, valeur posée et non mesurée
+function partsSupport(operations, etfId, jusquA) {
+  let qty = 0, cost = 0;
+  const liste = ordreOpsPhysiques(operations); // par date, puis ordre d'écriture
+  for (const o of liste) {
+    if (!o) continue;
+    if (jusquA !== undefined && o.id === jusquA) break;
+    if (o.etf !== etfId) continue;
+    const q = Number(o.qty) > 0 ? Number(o.qty) : null;
+    if (o.type === 'purchase' || o.type === 'gift') {
+      if (o.type === 'purchase') cost += Number(o.amount) || 0;
+      qty = qty === null || q === null ? null : qty + q;
+    } else if (o.type === 'sale') {
+      if (Number(o.qtyAvant) > 0) qty = Number(o.qtyAvant);
+      cost -= Number(o.costBasis) || 0;
+      qty = qty === null || q === null ? null : Math.max(0, qty - q);
+    }
+  }
+  return { qty: qty === null ? null : Math.round(qty * DECIMALES_PARTS) / DECIMALES_PARTS, cost: r2(cost) };
+}
+// Ce qu'ont coûté les parts vendues : la part du coût total qu'elles représentent. `null` = pas calculable.
+function coutPartsVendues(cost, detenues, vendues) {
+  const d = Number(detenues) || 0, v = Number(vendues) || 0;
+  if (!(d > 0) || !(v > 0) || v > d + 1e-9) return null;
+  return r2((Number(cost) || 0) * Math.min(1, v / d));
+}
+// La valorisation d'un support après une vente. Les parts restantes valent le prix de la vente ; une valorisation relevée
+// APRÈS la date de la vente en tient déjà compte : on la garde. Sans les parts, l'ancienne règle (valeur − montant reçu).
+function valeurApresVente({ valeur, montant, detenues, vendues, date, dateValeurs }) {
+  if (dateValeurs && date && date < dateValeurs) return r2(Number(valeur) || 0);
+  const d = Number(detenues) || 0, v = Number(vendues) || 0, m = Number(montant) || 0;
+  if (d > 0 && v > 0) return r2(Math.max(0, d - v) * (m / v));
+  return r2(Math.max(0, (Number(valeur) || 0) - m));
+}
+
+// ============================================================
 //  ACTIFS PHYSIQUES — LE JOURNAL D'OPÉRATIONS (DEV v1316, rang 2 du BACKLOG)
 // ============================================================
 // Un actif porte `operations` : achats, ventes, réceptions. La QUANTITÉ détenue et le PRIX DE REVIENT sont DÉRIVÉS de ce
