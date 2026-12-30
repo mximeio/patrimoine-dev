@@ -875,12 +875,14 @@ function NomSupport({ etf, Balise = 'span', className = '', style }) {
 // dans `nomsDuSupport`, jamais recalculé : c'est celui qu'afficherait le paysage.
 // Pas de bulle quand rien ne bascule (nom court = nom complet). La ligne ne
 // réagissait à aucun toucher : le geste est libre. Maquette Mockup-Portrait-Complet.
-function NomSupportBulle({ etf }) {
+// `children` : l'écriture du nom quand elle n'est pas celle de la liste (deux lignes dans « Mettre à jour les valeurs », nom en
+// gras à l'étape 1 de « Calculer un versement ») ; la bulle, elle, est la même partout.
+function NomSupportBulle({ etf, className = '', children = null }) {
   const compact = useEcranCompact();
   const noms = nomsDuSupport(etf);
   const nomComplet = noms.secondaireCourt ? noms.secondaireLong : (noms.principalCourt ? noms.principal : '');
   const reperes = [etf.ticker, etf.isin].map((x) => (x || '').trim()).filter(Boolean).join(' · ');
-  const nomEtLibelle = (
+  const nomEtLibelle = children || (
     <>
       <NomSupport etf={etf} />
       <LibelleSupport etf={etf} className="" prefixe=" — "
@@ -889,7 +891,7 @@ function NomSupportBulle({ etf }) {
   );
   if (!compact || !nomComplet) return nomEtLibelle;
   return (
-    <InfoTip className="support-nom-tip" popClassName="infotip-pop--wrap" label={nomComplet}
+    <InfoTip className={`support-nom-tip ${className}`} popClassName="infotip-pop--wrap" label={nomComplet}
       content={<>{nomComplet}{reperes && <span className="infotip-sous">{reperes}</span>}</>}>
       {nomEtLibelle}
     </InfoTip>

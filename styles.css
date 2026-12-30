@@ -2651,10 +2651,7 @@ button.stat-card {
 .supports-groupe .support-edit-name { display: grid; gap: 1px; white-space: normal; overflow: visible; }
 .support-edit-l1 { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Coupé en largeur seulement : en hauteur, la zone à toucher du nom (.infotip-txt, 9 px de plus en haut et en bas) reste entière. */
-/* Le déclencheur de la bulle est une boîte à part : la coupure « … » doit être portée par SON texte, sinon il est rogné net. */
-.support-edit-l1 .infotip { max-width: 100%; }
-.support-edit-l1 .infotip-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-@supports (overflow: clip) { .support-edit-l1, .support-edit-l1 .infotip-txt { overflow-x: clip; overflow-y: visible; } }
+@supports (overflow: clip) { .support-edit-l1 { overflow-x: clip; overflow-y: visible; } }
 .support-edit-part { font-size: 12px; font-weight: 400; color: var(--text-muted); white-space: nowrap; }
 .supports-groupe .support-edit-cible { font-size: 14px; font-weight: 500; color: var(--text); }
 /* (`.support-edit-chev` retiré le 26/11/2026, 2ᵉ temps d'A3 : le chevron des supports est devenu un crayon, `.tx-edit`.) */
@@ -4201,6 +4198,11 @@ button.stat-card {
 /* Les deux déclencheurs « en touchant » du portrait téléphone (nom d'un support,
    montant d'une charge) : un pointillé dit qu'on peut toucher. */
 .support-nom-tip, .charge-montant-tip { text-decoration: underline dotted; text-decoration-color: rgba(100, 116, 139, 0.55); text-underline-offset: 3px; }
+/* Sur DEUX lignes (« Mettre à jour les valeurs », 30/12/2026) : les deux se touchent, seule la seconde — celle que la bulle
+   complète — porte le pointillé. Marge négative : même cible au doigt, même hauteur de ligne. */
+.maj-sup-t > .support-nom-tip--deux { display: grid; gap: 1px; justify-self: start; min-width: 0; max-width: 100%; margin: -9px 0; text-decoration: none; }
+.support-nom-tip--deux > :last-child { text-decoration: underline dotted; text-decoration-color: rgba(100, 116, 139, 0.55); text-underline-offset: 3px; }
+@supports (overflow: clip) { .maj-sup-lbl .support-nom-tip--deux > .maj-sup-court { overflow-x: clip; overflow-y: visible; } } /* sinon le pointillé, sous la ligne, est rogné */
 /* ⚠️ Dans la colonne flex du montant, `.infotip-txt` devient un bloc : son
    padding vertical (la cible au doigt) ferait GRANDIR la ligne de 18 pt. La
    marge négative le compense — même cible, même hauteur de ligne. */
@@ -5174,6 +5176,7 @@ button.cp-seg-item { cursor: pointer; }
    à 96 px au téléphone, « 24299.22 » était rogné. */
 .cp-lbl { display: block; min-width: 0; font-size: 14px; line-height: 1.35;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@supports (overflow: clip) { .cp-lbl { overflow-x: clip; overflow-y: visible; } } /* la zone à toucher du nom reste entière en hauteur */
 .cp-lbl b { font-weight: 600; }
 .cp-lbl-sec { font-size: 12px; color: var(--text-muted); }
 .cp-sanscible { text-align: right; color: var(--text-muted); }

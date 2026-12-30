@@ -1517,8 +1517,10 @@ function UpdateAllValuesModal({ ctx, onClose }) {
                       {/* Maquette C' : pas de pastille de couleur sur la ligne du support ; le nom sur une ligne, le libellé
                           secondaire DESSOUS (ils ne se disputent plus la largeur). */}
                       <span className="maj-sup-t">
-                        <NomSupport etf={e} Balise="b" />
-                        <LibelleSupport etf={e} />
+                        <NomSupportBulle etf={e} className="support-nom-tip--deux">
+                          <NomSupport etf={e} Balise="b" />
+                          <LibelleSupport etf={e} />
+                        </NomSupportBulle>
                       </span>
                       <DeltaMontant valeur={deltaDuSupport(p, e)} />
                     </span>
@@ -1609,8 +1611,10 @@ function UpdateValuesForm({ data, onSubmit, onDirtyChange, showToast }) {
           <div key={e.id} className="maj-sup">
             <span className="maj-sup-lbl">
               <span className="maj-sup-t">
-                <NomSupport etf={e} Balise="b" />
-                <LibelleSupport etf={e} />
+                <NomSupportBulle etf={e} className="support-nom-tip--deux">
+                  <NomSupport etf={e} Balise="b" />
+                  <LibelleSupport etf={e} />
+                </NomSupportBulle>
               </span>
               <DeltaMontant valeur={deltaDuSupportSeul(e)} />
             </span>
@@ -2183,8 +2187,10 @@ function ContributionPlannerModal({ data, stats, onSubmit, onClose, showToast })
                       <span className="cp-lbl">
                         {/* Plus de point de couleur à l'étape 1 (15/11/2026, décision de l'utilisateur) : on y saisit des
                             valeurs, le point n'y servait pas. L'étape 2 garde les siens. */}
-                        <NomSupport etf={e} Balise="b" />
-                        <LibelleSupport etf={e} className="cp-lbl-sec" prefixe=" — " />
+                        <NomSupportBulle etf={e}>
+                          <NomSupport etf={e} Balise="b" />
+                          <LibelleSupport etf={e} className="cp-lbl-sec" prefixe=" — " />
+                        </NomSupportBulle>
                         {/* ⚠️ Pas de delta sur la ligne (30/12/2026, décision de l'utilisateur) : au téléphone il n'a pas la
                             place à droite du nom, et dessous il faisait monter le texte pendant la saisie. Il reste au
                             total. Les fenêtres de mise à jour des valeurs gardent le leur, à droite du nom. */}
