@@ -4203,9 +4203,15 @@ button.stat-card {
 /* Les deux déclencheurs « en touchant » du portrait téléphone (nom d'un support,
    montant d'une charge) : un pointillé dit qu'on peut toucher. */
 .support-nom-tip, .charge-montant-tip { text-decoration: underline dotted; text-decoration-color: rgba(100, 116, 139, 0.55); text-underline-offset: 3px; }
-/* Le code seul (« Mettre à jour les valeurs », portrait téléphone, 30/12/2026). Marge négative : même cible au doigt, même hauteur
-   de ligne. */
-.maj-sup-t > .support-nom-tip--code { justify-self: start; min-width: 0; max-width: 100%; margin: -9px 0; }
+/* Fenêtres de saisie, portrait téléphone (`NomsEnSaisie`, 30/12/2026) : le code, puis son nom court dessous. Le pointillé est sous
+   la dernière ligne visible : le nom, ou le code quand le nom est masqué. Marge négative : même cible au doigt, même hauteur de ligne. */
+.support-nom-tip--saisie { position: relative; display: grid; gap: 1px; justify-content: start; min-width: 0; max-width: 100%; margin: -9px 0; text-decoration: none; }
+.support-nom-tip--saisie > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@supports (overflow: clip) { .support-nom-tip--saisie > * { overflow-x: clip; overflow-y: visible; } } /* sinon le pointillé est rogné */
+.support-nom-tip--saisie > .support-nom-court, .support-nom-tip--saisie > b:last-child,
+.support-nom-tip--saisie > b:has(+ .support-nom-court--masque) { text-decoration: underline dotted; text-decoration-color: rgba(100, 116, 139, 0.55); text-underline-offset: 3px; }
+.support-nom-court { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+.support-nom-tip--saisie > .support-nom-court--masque { position: absolute; visibility: hidden; pointer-events: none; }
 /* ⚠️ Dans la colonne flex du montant, `.infotip-txt` devient un bloc : son
    padding vertical (la cible au doigt) ferait GRANDIR la ligne de 18 pt. La
    marge négative le compense — même cible, même hauteur de ligne. */
@@ -4874,6 +4880,8 @@ button.stat-card {
    Même seuil pour « Mettre à jour les prix » : à 393 px, l'écart mettait le nom d'un actif sur deux lignes pendant la saisie.
    Dans les deux, l'écart total reste en bas. */
 @media (max-width: 429px) { .cp-lbl .maj-delta, .maj-sup--actif .maj-delta { display: none; } }
+/* Très petit téléphone, toutes les enveloppes : le code avant tout, l'écart reste en tête de l'enveloppe. */
+@media (max-width: 360px) { .maj-env .maj-sup .maj-delta { display: none; } }
 .maj-vide { color: var(--text-muted); font-size: 13px; padding: 4px 0 2px; } /* ligne simple dans une carte, comme les charges vides — plus d'italique (15/11/2026) */
 /* Zone d'actions en FIN DE CORPS (total, bouton, note) — la convention des
    27 autres modales de l'app. Pas de liseré : `.form-actions` n'en a pas non
@@ -5185,7 +5193,7 @@ button.cp-seg-item { cursor: pointer; }
 .maj-sup-lbl .support-icon { margin-right: 3px; } /* 10 px avec l'écart de 7 de la ligne, comme .cp-lbl */
 /* Très petit téléphone : la pastille prendrait la place de l'écart et du code (mesuré à 320 px, 30/12/2026). */
 @media (max-width: 360px) { .maj-sup .support-icon, .cp-lbl .support-icon { display: none; } }
-.cp-lbl-t { display: block; min-width: 0;
+.cp-lbl-t { display: block; flex: 1 1 0; min-width: 0;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @supports (overflow: clip) { .cp-lbl-t { overflow-x: clip; overflow-y: visible; } } /* la zone à toucher du nom reste entière en hauteur */
 .cp-lbl b { font-weight: 600; }

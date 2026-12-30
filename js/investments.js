@@ -1492,10 +1492,10 @@ function UpdateAllValuesModal({ ctx, onClose }) {
                   <div key={e.id} className="maj-sup">
                     <span className="maj-sup-lbl">
                       {/* La pastille d'initiales (30/12/2026), puis le nom sur une ligne et le libellé DESSOUS ; en portrait
-                          téléphone, le code seul : son libellé est dans la bulle. */}
+                          téléphone, il se masque si l'écart n'a plus la place (`NomsEnSaisie`). */}
                       <PastilleSupport etf={e} />
                       <span className="maj-sup-t">
-                        <NomSupportBulle etf={e} codeSeul className="support-nom-tip--code">
+                        <NomSupportBulle etf={e} enSaisie className="support-nom-tip--saisie">
                           <NomSupport etf={e} Balise="b" />
                           <LibelleSupport etf={e} />
                         </NomSupportBulle>
@@ -1584,7 +1584,7 @@ function UpdateValuesForm({ data, onSubmit, onDirtyChange, showToast }) {
             <span className="maj-sup-lbl">
               <PastilleSupport etf={e} />
               <span className="maj-sup-t">
-                <NomSupportBulle etf={e} codeSeul className="support-nom-tip--code">
+                <NomSupportBulle etf={e} enSaisie className="support-nom-tip--saisie">
                   <NomSupport etf={e} Balise="b" />
                   <LibelleSupport etf={e} />
                 </NomSupportBulle>
@@ -2162,7 +2162,7 @@ function ContributionPlannerModal({ data, stats, onSubmit, onClose, showToast })
                             valeurs, le point n'y servait pas. L'étape 2 garde les siens. */}
                         <PastilleSupport etf={e} />
                         <span className="cp-lbl-t">
-                          <NomSupportBulle etf={e} codeSeul>
+                          <NomSupportBulle etf={e} enSaisie className="support-nom-tip--saisie">
                             <NomSupport etf={e} Balise="b" />
                             <LibelleSupport etf={e} className="cp-lbl-sec" prefixe=" — " />
                           </NomSupportBulle>

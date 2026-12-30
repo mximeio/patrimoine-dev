@@ -887,15 +887,39 @@ function PastilleSupport({ etf }) {
 // réagissait à aucun toucher : le geste est libre. Maquette Mockup-Portrait-Complet.
 // `children` : l'écriture du nom quand elle n'est pas celle de la liste (deux lignes dans « Mettre à jour les valeurs », nom en
 // gras à l'étape 1 de « Calculer un versement ») ; la bulle, elle, est la même partout.
-// `codeSeul` : en portrait téléphone, le code sans son libellé (fenêtres de saisie, 30/12/2026, demande de l'utilisateur : la place va
-// à l'écart et aux champs). ⚠️ La bulle existe alors dès qu'il y a un libellé, même s'il n'a pas de forme courte : sans elle, il ne
-// se lirait plus nulle part.
-function NomSupportBulle({ etf, className = '', children = null, codeSeul = false }) {
+// Fenêtres de saisie, en portrait téléphone (30/12/2026, règle de l'utilisateur) : le code, son nom court DESSOUS, et le nom se
+// masque quand l'écart de la ligne ne lui laisse plus la place. Le code et son pointillé restent toujours.
+// ⚠️ Masqué, le nom reste dans la page (hors flux, invisible) : c'est sa largeur qu'on compare à la place, à chaque rendu. La place est
+// celle du bloc du nom, en `flex: 1 1 0` : elle ne dépend pas du nom, sinon il clignoterait. Sans écart, un nom trop long se coupe
+// par « … », il ne se masque pas.
+function NomsEnSaisie({ etf }) {
+  const ref = useRef(null);
+  const [masque, setMasque] = useState(false);
+  const noms = nomsDuSupport(etf);
+  const court = noms.secondaireCourt || noms.secondaireLong;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const bloc = el && el.closest('.maj-sup-t, .cp-lbl-t');
+    if (!bloc) return;
+    const ecart = bloc.parentElement.querySelector('.maj-delta');
+    const trop = !!ecart && ecart.offsetWidth > 0 && el.scrollWidth > bloc.clientWidth;
+    if (trop !== masque) setMasque(trop);
+  });
+  return (
+    <>
+      <NomSupport etf={etf} Balise="b" />
+      {court && <span ref={ref} aria-hidden={masque || undefined} className={`support-nom-court${masque ? ' support-nom-court--masque' : ''}`}>{court}</span>}
+    </>
+  );
+}
+// `enSaisie` : l'écriture des fenêtres de saisie (`NomsEnSaisie`). ⚠️ La bulle existe alors dès qu'il y a un libellé, même s'il n'a
+// pas de forme courte : sans elle, il ne se lirait plus une fois masqué.
+function NomSupportBulle({ etf, className = '', children = null, enSaisie = false }) {
   const compact = useEcranCompact();
   const noms = nomsDuSupport(etf);
-  const nomComplet = (noms.secondaireCourt || codeSeul) && noms.secondaireLong ? noms.secondaireLong : (noms.principalCourt ? noms.principal : '');
+  const nomComplet = (noms.secondaireCourt || enSaisie) && noms.secondaireLong ? noms.secondaireLong : (noms.principalCourt ? noms.principal : '');
   const reperes = [etf.ticker, etf.isin].map((x) => (x || '').trim()).filter(Boolean).join(' · ');
-  const nomEtLibelle = compact && codeSeul ? <NomSupport etf={etf} Balise="b" /> : children || (
+  const nomEtLibelle = compact && enSaisie ? <NomsEnSaisie etf={etf} /> : children || (
     <>
       <NomSupport etf={etf} />
       <LibelleSupport etf={etf} className="" prefixe=" — "
