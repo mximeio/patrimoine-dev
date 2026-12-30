@@ -67,12 +67,10 @@ const FOND_PASTILLE = {
 };
 const fondPastille = (couleur) => FOND_PASTILLE[String(couleur).toLowerCase()] || `color-mix(in srgb, ${couleur} 8%, #ffffff)`;
 
-// La pastille du PREMIER NIVEAU d'une rubrique — compte courant, livret, enveloppe, actif physique — est PLEINE, à la couleur de la
-// carte de tête (30/12/2026, règle de l'utilisateur). Ce qui est rangé DEDANS, donc un support, garde la pastille pâle
-// (`fondPastille` / `couleurIcone`).
-const PASTILLE_PLEINE = { checking: '#4f46e5', savings: '#0e7490', investments: '#047857', physical: '#f2b33d' };
-// Lettres blanches, sauf sur l'ambre : le brun de sa carte, le blanc ne s'y lit pas.
-const pastillePleine = (module) => ({ background: PASTILLE_PLEINE[module], color: module === 'physical' ? '#2b1d00' : '#ffffff' });
+// La pastille d'initiales d'un compte, d'un livret, d'une enveloppe, d'un actif ou d'un support : le fond PÂLE de sa rubrique, partout
+// (30/12/2026). La couleur pleine reste à la carte de tête, au titre des fenêtres et au bouton principal : essayée sur les listes
+// (DEV v1397-v1398), elle chargeait trop les fenêtres.
+const stylePastille = (module) => ({ background: fondPastille(MODULE_COLORS[module]), color: couleurIcone(MODULE_COLORS[module]) });
 
 // Format hybride : séparateur de milliers à la française (espace fine),
 // mais point décimal à l'anglo-saxonne — cohérent avec la saisie qui produit

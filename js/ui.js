@@ -864,7 +864,7 @@ function NomSupport({ etf, Balise = 'span', className = '', style }) {
 // fenêtres de saisie (30/12/2026). Décorative : le code est écrit à côté.
 function PastilleSupport({ etf }) {
   return (
-    <span className="support-icon" aria-hidden="true" style={{ background: fondPastille(MODULE_COLORS.investments), color: couleurIcone(MODULE_COLORS.investments) }}>
+    <span className="support-icon" aria-hidden="true" style={stylePastille('investments')}>
       {initiales(etf.ticker || supportName(etf))}
     </span>
   );
@@ -1304,9 +1304,9 @@ function EmptyState({ icon, title, hint }) {
   );
 }
 
-// La pastille d'un compte, d'un livret, d'une enveloppe ou d'un actif physique : la règle de `pastillePleine` (utils.js).
+// La pastille d'un compte, d'un livret, d'une enveloppe ou d'un actif physique : la règle de `stylePastille` (utils.js).
 function PastilleEntite({ module, nom }) {
-  return <span className="support-icon" aria-hidden="true" style={pastillePleine(module)}>{initiales(nom)}</span>;
+  return <span className="support-icon" aria-hidden="true" style={stylePastille(module)}>{initiales(nom)}</span>;
 }
 
 // La fenêtre « ⋯ › Réglages » d'une liste (harmonisation des rubriques, 26/11/2026) : une ligne par compte, livret, enveloppe ou

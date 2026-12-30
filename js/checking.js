@@ -105,7 +105,7 @@ function CheckingConsolidatedView({ ctx, onOpenAccount }) {
                 onClick={() => onOpenAccount(acc.id)}
                 aria-label={`Ouvrir ${acc.name || 'compte sans nom'}`}
               >
-                <div className="portfolio-list-icon portfolio-list-av" style={pastillePleine('checking')}>
+                <div className="portfolio-list-icon portfolio-list-av" style={stylePastille('checking')}>
                   {initiales(acc.name)}
                 </div>
                 <div className="portfolio-list-main">

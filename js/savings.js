@@ -209,7 +209,7 @@ function SavingsListRow({ saving, colorIndex, onClick }) {
     .reduce((latest, o) => (!latest || o.date > latest.date) ? o : latest, null);
   return (
     <button className="portfolio-list-row" data-locate={`saving-${saving.id}`} onClick={onClick} aria-label={`Ouvrir ${saving.name}`}>
-      <div className="portfolio-list-icon portfolio-list-av" style={pastillePleine('savings')}>
+      <div className="portfolio-list-icon portfolio-list-av" style={stylePastille('savings')}>
         {initiales(saving.name)}
       </div>
       <div className="portfolio-list-main">

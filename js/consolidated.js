@@ -390,7 +390,7 @@ function RubriqueSquelette({ rubrique, page = {} }) {
   // Une ligne de liste des pages « livrets » et « enveloppes » (`SavingsListRow`, `PortfolioListRow`).
   const ligneListe = (i, module, deuxLignes) => (
     <button key={i} type="button" className="portfolio-list-row" tabIndex={-1} aria-hidden="true">
-      <div className="portfolio-list-icon portfolio-list-av" style={pastillePleine(module)} />
+      <div className="portfolio-list-icon portfolio-list-av" style={stylePastille(module)} />
       <div className="portfolio-list-main">
         <div className="portfolio-list-name">{barre('sq-lib', { width: largeurs[(i + 2) % largeurs.length] })}</div>
         <div className="portfolio-list-sub">{barre('sq-sub')}</div>
@@ -467,7 +467,7 @@ function RubriqueSquelette({ rubrique, page = {} }) {
         <div>
           {Array.from({ length: n('detenus') }, (_, i) => (
             <div key={i} className="support-row">
-              <span className="support-icon" style={pastillePleine('physical')} />
+              <span className="support-icon" style={stylePastille('physical')} />
               <div className="support-main">
                 <div className="support-name">{barre('sq-lib', { width: largeurs[(i + 4) % largeurs.length] })}</div>
                 <div className="support-sub">{barre('sq-sub')}</div>

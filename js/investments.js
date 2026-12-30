@@ -273,7 +273,7 @@ function PortfolioListRow({ portfolio, colorIndex, total, onClick }) {
 
   return (
     <button className="portfolio-list-row" data-locate={`pf-${portfolio.id}`} onClick={onClick} aria-label={`Ouvrir ${portfolio.name}`}>
-      <div className="portfolio-list-icon portfolio-list-av" style={pastillePleine('investments')}>
+      <div className="portfolio-list-icon portfolio-list-av" style={stylePastille('investments')}>
         {initiales(portfolio.name)}
       </div>
       <div className="portfolio-list-main">
