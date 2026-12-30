@@ -70,6 +70,14 @@ const fondPastille = (couleur) => FOND_PASTILLE[String(couleur).toLowerCase()] |
 // La pastille d'initiales d'un compte, d'un livret, d'une enveloppe, d'un actif ou d'un support : le fond PÂLE de sa rubrique, partout
 // (30/12/2026). La couleur pleine reste à la carte de tête, au titre des fenêtres et au bouton principal : essayée sur les listes
 // (DEV v1397-v1398), elle chargeait trop les fenêtres.
+// L'encre lisible (4,5:1) d'un texte posé SUR une couleur pleine choisie par l'utilisateur : blanc, sinon bleu nuit.
+function encreSur(couleur) {
+  const h = String(couleur || '').replace('#', '');
+  if (!/^[0-9a-f]{6}$/i.test(h)) return '#0f172a';
+  const [r, v, b] = [0, 2, 4].map((i) => { const x = parseInt(h.slice(i, i + 2), 16) / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
+  return 1.05 / (0.2126 * r + 0.7152 * v + 0.0722 * b + 0.05) >= 4.5 ? '#ffffff' : '#0f172a';
+}
+
 const stylePastille = (module) => ({ background: fondPastille(MODULE_COLORS[module]), color: couleurIcone(MODULE_COLORS[module]) });
 
 // Format hybride : séparateur de milliers à la française (espace fine),
@@ -693,11 +701,10 @@ const REFUS = {
   // rien ne bouge.
   // ⚠️ CONSTATS, pas erreurs (toasts neutres) : on a touché un plancher ou un
   // plafond, il n'y a rien à corriger.
-  partsNegatives:     'Le nombre de parts ne peut pas être négatif.',
   // ⚠️ Le plafond n'est pas « ce qui reste » mais **ce que l'assiette entière
   // permet** : depuis la règle du 14/08, une épingle ne se rabote plus, donc une
-  // part de plus est refusée seulement si AUCUN plan ne peut l'honorer.
-  partDePlusImpossible: "L'assiette ne permet pas une part de plus.",
+  // quantité est refusée seulement si AUCUN plan ne peut l'honorer.
+  partsImpossibles: "L'assiette ne permet pas autant de parts.",
 };
 
 // ⚠️ Durée volontairement plus longue que les 2 500 ms par défaut : le toast paraît
@@ -712,12 +719,8 @@ const DUREE_REFUS = 4000;
 // demandent à l'utilisateur de fournir quelque chose, restent en ROUGE.
 // ⚠️ Le ton est déduit du MESSAGE, pas passé par l'appelant : c'est ce qui
 // empêche deux formulaires de choisir des tons différents pour la même phrase.
-// ⚠️ `partsNegatives` y entre alors que son jumeau `montantNegatif` n'y est PAS —
-// écart assumé et signalé (14/08/2026). Un montant négatif est une saisie fautive
-// qu'on corrige ; un `−` sur zéro est un appui qui touche le plancher, sans faute.
-// Si l'usage montre que les deux doivent s'aligner, c'est ici que ça se change.
 const REFUS_NEUTRES = new Set([REFUS.rienChange, REFUS.nomEnveloppeInchange, REFUS.valorisationsInchangees,
-  REFUS.aucuneQuantite, REFUS.valeursAValider, REFUS.partsNegatives, REFUS.partDePlusImpossible,
+  REFUS.aucuneQuantite, REFUS.valeursAValider, REFUS.partsImpossibles,
   REFUS.reglagesNonCharges]);
 
 // Le canal unique. À appeler en tête de submit : `if (…) return refuser(showToast,

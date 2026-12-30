@@ -1854,43 +1854,38 @@ function ContributionPlannerModal({ data, stats, onSubmit, onClose, showToast })
     : ((parseFloat(versement) || 0) !== 0
       || Object.keys(qtysForcees).length > 0 || Object.keys(coutsSaisis).length > 0);
 
-  // Toucher −/+ RELÂCHE le montant forcé de la ligne : sinon on garderait un
-  // montant qui ne correspond plus du tout à la quantité affichée (spec §2.6).
-  // 🔴 UN `+` PUIS UN `−` NE LAISSE PLUS D'ÉPINGLE — règle posée par l'utilisateur le
-  // 14/08/2026 (« c'est chelou, non ? »), et il avait raison : finir verrouillé sur une
-  // valeur qu'on n'a pas quittée est un état que personne n'a demandé, alors qu'il
-  // retire la ligne de la cascade.
-  // ⚠️ Toute la décision vit dans `epingleNecessaire` (`compute.js`), PURE et testée :
-  // ici il ne reste que la pose. Le §10 est formel — une condition laissée dans le JSX
-  // est hors couverture du harnais, et celle-ci RETIRE un ajustement.
-  // ⚠️ Le nombre affiché est le même dans les deux branches, `epingleNecessaire` ne
-  // renvoyant `false` que lorsque épingler ou non donne le même résultat : rien ne peut
-  // bouger sous le doigt (cf. v1002).
-  const poserQty = (id, q) => {
-    const propre = Math.max(0, Math.floor(Number(q) || 0));
-    const params = {
-      amount: valeurSaisie(versement) || 0,
-      cash: stats.cashRemaining,
-      supports,
-      overrides: over,
-    };
-    // 🔴 LES DEUX APPUIS QUI NE PEUVENT RIEN FAIRE S'ANNONCENT — demande de
-    // l'utilisateur du 14/08/2026. ⚠️ Il proposait de rendre le bouton NON CLIQUABLE
-    // avec un message au clic : les deux s'excluent, un élément `disabled` ne peut pas
-    // être tapé (§10, motif de l'abandon du bouton grisé le 10/08). Le bouton reste
-    // donc actif et le refus passe par un toast, ce qui est la doctrine en vigueur.
-    if (q < 0) return refuser(showToast, REFUS.partsNegatives);
-    // ⚠️ Vient APRÈS le plancher et AVANT la pose : depuis que l'épingle est une
-    // contrainte dure, une quantité qu'aucun plan ne peut honorer doit être refusée
-    // plutôt que rabotée en silence.
-    if (!quantiteHonorable(params, id, propre)) return refuser(showToast, REFUS.partDePlusImpossible);
-    const garder = epingleNecessaire(params, id, propre);
-    setQtysForcees((o) => {
-      const n = { ...o };
-      if (garder) n[id] = propre; else delete n[id];
-      return n;
-    });
-    setCoutsSaisis((c) => { const n = { ...c }; delete n[id]; return n; });
+  // 🔴 LE CHAMP « PARTS » (30/12/2026, demande de l'utilisateur : le même que les parts d'un achat ou les pièces d'un actif,
+  // à la place des boutons − / +). La décision vit dans `saisieParts` (`compute.js`), pure et testée ; ici, la pose.
+  // • Pendant la frappe, tout se recalcule. Une quantité intenable ne bloque pas la frappe : le plan reprend son état
+  //   d'AVANT la saisie, et le refus se dit à la sortie du champ, qui retrouve son chiffre.
+  // • Changer les parts RELÂCHE le montant forcé de la ligne (spec §2.6). Revenir au chiffre de départ remet tout comme
+  //   avant, montant forcé compris : traverser le champ ne doit rien changer (`AmountInput` rappelle `onChange` au blur).
+  // • Pas d'épingle si elle ne change rien (`epingleNecessaire`, 14/08/2026).
+  const avantParts = useRef(null);
+  const [relectures, setRelectures] = useState({}); // remonte le SEUL champ dont le texte ne dit pas le chiffre retenu
+  const entrerParts = (qty) => { avantParts.current = { qtys: qtysForcees, couts: coutsSaisis, qty, saisie: null }; };
+  const poserParts = (id, saisi) => {
+    const avant = avantParts.current;
+    if (!avant) return;
+    const s = saisieParts({
+      amount: valeurSaisie(versement) || 0, cash: stats.cashRemaining, supports, overrides: over,
+    }, id, saisi);
+    avant.saisie = { ...s, exacte: String(saisi) === String(s.parts) };
+    if (!s.possible || s.parts === avant.qty) {
+      setQtysForcees(avant.qtys); setCoutsSaisis(avant.couts);
+      return;
+    }
+    const qtys = { ...avant.qtys }, couts = { ...avant.couts };
+    if (s.epingler) qtys[id] = s.parts; else delete qtys[id];
+    delete couts[id];
+    setQtysForcees(qtys); setCoutsSaisis(couts);
+  };
+  const quitterParts = (id) => {
+    const saisie = avantParts.current && avantParts.current.saisie;
+    avantParts.current = null;
+    if (!saisie) return;
+    if (!saisie.possible) refuser(showToast, REFUS.partsImpossibles);
+    if (!saisie.possible || !saisie.exacte) setRelectures((n) => ({ ...n, [id]: (n[id] || 0) + 1 }));
   };
   // ⚠️ On garde la CHAÎNE telle quelle — pas de parsing ici, sinon la virgule
   // devient intapable (voir le commentaire des états plus haut).
@@ -2286,7 +2281,10 @@ function ContributionPlannerModal({ data, stats, onSubmit, onClose, showToast })
                   <div className="cp-barre">
                     {plan.steps.map((s) => (
                       <div key={s.id} className="cp-barre-part"
-                        style={{ width: `${Math.max(0, s.pctAfter)}%`, background: etfDe(s.id).color || COLORS.accent }} />
+                        style={{ width: `${Math.max(0, s.pctAfter)}%`, background: etfDe(s.id).color || COLORS.accent, color: encreSur(etfDe(s.id).color || COLORS.accent) }}>
+                        {/* Les initiales de la pastille du support : le lien entre la barre et la liste (30/12/2026). Sous 10 %, pas la place. */}
+                        {s.pctAfter >= 10 && initiales(etfDe(s.id).ticker || supportName(etfDe(s.id)))}
+                      </div>
                     ))}
                     {plan.steps.map((s, i) => {
                       const cumul = plan.steps.slice(0, i + 1).reduce((a, x) => a + x.target, 0);
@@ -2324,13 +2322,12 @@ function ContributionPlannerModal({ data, stats, onSubmit, onClose, showToast })
                 // lignes recalculées ») : elle interdisait d'étendre l'indigo PLEIN, ce
                 // qu'on ne fait pas. Le §10 de `CLAUDE.md` porte la version à jour.
                 const ajustee = step.qtyAdjusted || step.costForced;
+                const deduit = step.prixDeduit !== null && step.prixDeduit !== undefined;
                 const marque = ajustee ? ' cp-etape--ajustee' : (step.qtyRecalculee ? ' cp-etape--cascade' : '');
                 return (
                   <div key={id} className={`cp-etape${marque}`}>
                     <div className="cp-tete">
-                      {/* L'icône verte des supports, comme dans les autres fenêtres (30/12/2026, demande de l'utilisateur : « uniforme »).
-                          Elle remplace le petit carré qui reprenait la couleur de la barre : les morceaux de la barre se suivent
-                          dans l'ordre de cette liste. */}
+                      {/* L'icône verte des supports, comme dans les autres fenêtres (30/12/2026, demande de l'utilisateur : « uniforme »). */}
                       <PastilleSupport etf={e} />
                       <div className="cp-ident">
                       <div className="cp-nom">{supportName(e)}</div>
@@ -2344,7 +2341,7 @@ function ContributionPlannerModal({ data, stats, onSubmit, onClose, showToast })
                           ⚠️ Le `title` garde le mot accessible au survol : l'icône est
                           parlante, mais elle n'est pas du texte. */}
                       <span className="cp-cible" title="Cible de répartition">
-                        <Icon name="target" size={12} />{fmt(step.target)} %
+                        <Icon name="target" size={12} />{fmt(step.target)} % ·
                       </span>
                       {/* 🔴 LE PRIX AFFICHÉ EST LE PRIX DÉDUIT dès qu'un montant est
                           forcé — « si je modifie le montant final, c'est que je viens
@@ -2360,61 +2357,48 @@ function ContributionPlannerModal({ data, stats, onSubmit, onClose, showToast })
                           touchée, et revenir sur « Valeurs » annule l'ajustement donc
                           le prix déduit disparaît avec lui. */}
                       <span className="cp-prix-rappel">
-                        {fmt(step.prixDeduit === null || step.prixDeduit === undefined
-                          ? step.price : step.prixDeduit)} € la part
-                        {step.prixDeduit !== null && step.prixDeduit !== undefined
-                          && <span className="cp-prix-deduit"> · déduit</span>}
+                        {fmt(deduit ? step.prixDeduit : step.price)} € {deduit
+                          ? <span className="cp-prix-deduit">déduit</span> : <span className="cp-la-part">la part</span>}
                       </span>
                       </div>
                       </div>
-                      {/* ⚠️ « · tout le reliquat » RETIRÉ le 13/08/2026 (demande de
-                          l'utilisateur, desktop et téléphone). C'était une propriété
-                          CONSTANTE de la dernière ligne, donc une mention qui ne
-                          variait jamais — et elle allongeait l'en-tête au point de le
-                          faire passer à la ligne sur iPhone.
-                          ⚠️ Ce qu'on perd : la règle « le dernier support absorbe ce
-                          qui reste » n'est plus écrite. Son EFFET reste visible — le
-                          « reste » de cette carte tombe sous le prix de la part la
-                          moins chère, et le message d'état le dit en clair. */}
-                      <span className="cp-rang">{rang + 1}/{plan.steps.length}</span>
                     </div>
-                    {/* Trois blocs sur une ligne : les parts, le montant payé, et
-                        le résultat aligné à droite. */}
+                    {/* LE RÉSULTAT EN FACE DU NOM (30/12/2026), comme dans la liste des supports : il était seul sur sa ligne,
+                        loin de ce qu'il décrit. Le rang « 1/3 » est retiré : l'ordre de la liste le dit. */}
+                    <div className="cp-bilan">
+                      <div className="cp-bilan-pct num">
+                        {fmt(step.pctAfter)} %
+                        {/* ⚠️ VERT au-dessus de la cible, AMBRE en dessous — ce
+                            n'est PAS la convention des montants signés de l'app
+                            (vert = hausse) : ici on ne juge pas une variation,
+                            on situe par rapport à une cible. */}
+                        {/* 🔴 LA COULEUR JUGE LA DISTANCE, PLUS LE SENS (13/08/2026).
+                            `ecartLoinDeLaCible` et son seuil vivent dans `compute.js`
+                            — pas ici : une condition dans le JSX est hors couverture
+                            du harnais (§10), et le seuil est justement ce qui peut
+                            dériver sans qu'on le voie. */}
+                        <span className={`cp-ecart${ecartLoinDeLaCible(step.gapPts) ? ' cp-ecart--loin' : ''}`}>
+                          {step.gapPts >= 0 ? '+' : '−'}{fmt(Math.abs(step.gapPts))} pt
+                        </span>
+                      </div>
+                      <div className="cp-bilan-reste">reste {fmt(step.leftAfter)} €</div>
+                    </div>
+                    {/* À l'ordinateur, les intitulés ne s'écrivent que sur la première ligne (CSS) : d'où les `aria-label`. */}
                     <div className="cp-achat">
-                      <div>
+                      <div className="cp-parts">
                         <label className="label">Parts</label>
-                        <div className="cp-stepper">
-                          <button type="button" aria-label="Une part de moins"
-                            onClick={() => poserQty(id, step.qty - 1)}>−</button>
-                          <span className="num">{step.qty}</span>
-                          <button type="button" aria-label="Une part de plus"
-                            onClick={() => poserQty(id, step.qty + 1)}>+</button>
-                        </div>
+                        <AmountInput key={`${id}-${relectures[id] || 0}`} value={step.qty} className="input num" noNegative
+                          ariaLabel={`Parts : ${supportName(e)}`}
+                          onFocus={() => entrerParts(step.qty)}
+                          onChange={(n) => poserParts(id, n)}
+                          onBlur={() => quitterParts(id)} />
                       </div>
                       <div className="cp-cout">
                         <label className="label">Montant payé (€)</label>
-                        <input type="text" inputMode="decimal" className="input num"
+                        <input type="text" inputMode="decimal" className="input num" aria-label={`Montant payé : ${supportName(e)}`}
                           value={coutsSaisis[id] !== undefined ? coutsSaisis[id] : String(step.costAuto)}
                           onFocus={selectionnerAuFocus}
                           onChange={(ev) => poserCost(id, ev.target.value)} />
-                      </div>
-                      <div className="cp-bilan">
-                        <div className="cp-bilan-pct num">
-                          {fmt(step.pctAfter)} %
-                          {/* ⚠️ VERT au-dessus de la cible, AMBRE en dessous — ce
-                              n'est PAS la convention des montants signés de l'app
-                              (vert = hausse) : ici on ne juge pas une variation,
-                              on situe par rapport à une cible. */}
-                          {/* 🔴 LA COULEUR JUGE LA DISTANCE, PLUS LE SENS (13/08/2026).
-                              `ecartLoinDeLaCible` et son seuil vivent dans `compute.js`
-                              — pas ici : une condition dans le JSX est hors couverture
-                              du harnais (§10), et le seuil est justement ce qui peut
-                              dériver sans qu'on le voie. */}
-                          <span className={`cp-ecart${ecartLoinDeLaCible(step.gapPts) ? ' cp-ecart--loin' : ''}`}>
-                            {step.gapPts >= 0 ? '+' : '−'}{fmt(Math.abs(step.gapPts))} pt
-                          </span>
-                        </div>
-                        <div className="cp-bilan-reste">reste {fmt(step.leftAfter)} €</div>
                       </div>
                     </div>
                     {/* 🔴 PLUS AUCUN PIED DE CARTE — les TROIS étiquettes ont disparu le

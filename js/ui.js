@@ -1360,6 +1360,7 @@ function AmountInput({
   onBlur,
   stripSign,
   noNegative,
+  ariaLabel, // quand l'intitulé n'est pas écrit à côté du champ
 }) {
   const toDisplay = (v) => {
     if (v === '' || v === null || v === undefined) return '';
@@ -1457,6 +1458,7 @@ function AmountInput({
       readOnly={readOnly}
       title={title}
       placeholder={placeholder}
+      aria-label={ariaLabel}
       autoFocus={autoFocus}
       onFocus={handleFocus}
       onBlur={handleBlur}
