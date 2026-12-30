@@ -2635,7 +2635,6 @@ button.stat-card {
 @media (hover: hover) { .support-edit-row:hover { background: var(--surface-alt); } }
 .support-edit-dot { width: 16px; height: 16px; border-radius: 5px; flex-shrink: 0; }
 .support-edit-name { font-size: 14px; font-weight: 500; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.support-edit-lbl { font-weight: 400; color: var(--text-muted); font-size: 12px; }
 .support-edit-cible { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Maquette C' (fenReglagesEnv, 15/11/2026) : la liste des supports en groupe gris, ligne entière cliquable. */
@@ -2649,11 +2648,14 @@ button.stat-card {
 }
 @media (hover: hover) { .supports-groupe .support-edit-row:hover { background: var(--surface-hover); } }
 .supports-groupe .support-edit-dot { width: 10px; height: 10px; border-radius: 3px; }
-.supports-groupe .support-edit-name { display: grid; gap: 1px; white-space: normal; }
-.support-edit-l1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.support-edit-l1 b { font-weight: 500; font-size: 14px; }
-.supports-groupe .support-edit-lbl { font-size: 13px; font-weight: 500; }
-.support-edit-complet { font-size: 12px; font-weight: 500; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.supports-groupe .support-edit-name { display: grid; gap: 1px; white-space: normal; overflow: visible; }
+.support-edit-l1 { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Coupé en largeur seulement : en hauteur, la zone à toucher du nom (.infotip-txt, 9 px de plus en haut et en bas) reste entière. */
+/* Le déclencheur de la bulle est une boîte à part : la coupure « … » doit être portée par SON texte, sinon il est rogné net. */
+.support-edit-l1 .infotip { max-width: 100%; }
+.support-edit-l1 .infotip-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@supports (overflow: clip) { .support-edit-l1, .support-edit-l1 .infotip-txt { overflow-x: clip; overflow-y: visible; } }
+.support-edit-part { font-size: 12px; font-weight: 400; color: var(--text-muted); white-space: nowrap; }
 .supports-groupe .support-edit-cible { font-size: 14px; font-weight: 500; color: var(--text); }
 /* (`.support-edit-chev` retiré le 26/11/2026, 2ᵉ temps d'A3 : le chevron des supports est devenu un crayon, `.tx-edit`.) */
 .support-total { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 35px 12px 11px; font-size: 14px; } /* 35 px à droite : le total tombe sur la colonne des cibles, qui s'arrête avant le chevron des lignes (11 + 14 + 10) ; 11 à gauche, comme les lignes (16/11/2026) */
