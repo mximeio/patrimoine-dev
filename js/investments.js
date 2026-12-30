@@ -1306,27 +1306,22 @@ function supportsParValeur(data) {
   return sortByNumber((data && data.etfs) || [], e => Number(cur[e.id]) || 0);
 }
 
+// Les enveloppes dépliées à l'ouverture de « Mettre à jour les valeurs » de toutes : aucune, sauf s'il n'y en a qu'une.
+function enveloppesOuvertesAuDepart(enveloppes) {
+  return enveloppes.length === 1 ? { [enveloppes[0].id]: true } : {};
+}
+
 function UpdateAllValuesModal({ ctx, onClose }) {
   const { user, portfolios, showToast } = ctx;
   // MÊME expression que la liste « Mes enveloppes » : l'ordre et les couleurs
   // doivent coïncider avec l'écran du dessous, sinon on lit deux listes.
   const ordonnees = sortByNumber(portfolios, p => computePortfolioStats(p.data).totalValue);
   const [saisie, setSaisie] = useState({});
-  // TOUT est déplié à l'ouverture. *La règle « les plus anciennes sont dépliées »
-  // a existé du matin au soir du 09/08/2026, puis a été retirée avec l'affichage
-  // des dates — décision de l'utilisateur. Motif : la date ne servait qu'à
-  // expliquer le repliage, et sur des enveloppes toutes valorisées le même jour
-  // elle n'était que du bruit. ⚠️ Ne pas remettre l'ouverture par ancienneté
-  // SANS remettre la date : c'est la seule combinaison qui laisse un
-  // comportement sans explication visible à l'écran.*
-  // Le repliage MANUEL reste disponible : sur une longue liste, on ferme ce
-  // qu'on a fait. Initialiseur paresseux pour que ce repliage ne soit pas
-  // annulé au rafraîchissement suivant.
-  const [ouvertes, setOuvertes] = useState(() => {
-    const o = {};
-    ordonnees.forEach(p => { o[p.id] = true; });
-    return o;
-  });
+  // Tout est REPLIÉ à l'ouverture (30/12/2026, demande de l'utilisateur) : on voit toutes les enveloppes et le total, puis on
+  // ouvre celle qu'on met à jour. Une enveloppe seule s'ouvre d'office : la replier n'ajouterait qu'un appui.
+  // (Tout déplié du 09/08 au 30/12/2026. ⚠️ Pas d'ouverture par ancienneté sans afficher la date.)
+  // Initialiseur paresseux : ce qu'on ouvre ou referme n'est pas annulé au rafraîchissement suivant.
+  const [ouvertes, setOuvertes] = useState(() => enveloppesOuvertesAuDepart(ordonnees));
 
   // LE calcul qui décide des écritures — fonction pure, testée (compute.js).
   const modifiees = enveloppesModifiees(ordonnees, saisie);
