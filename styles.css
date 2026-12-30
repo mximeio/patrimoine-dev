@@ -4884,7 +4884,6 @@ button.stat-card {
    l'application et le refus passe par un toast (`REFUS.valorisationsInchangees`).
    Cette note ne dépend plus d'aucun état, donc elle ne déplace plus rien. */
 .maj-note { font-size: 12px; color: var(--text-muted); line-height: 1.45; }
-@media (max-width: 400px) { .maj-sup { grid-template-columns: 1fr 100px; } }
 
 .stale-tag {
   display: inline-block; font-size: 10px; font-weight: 700;
