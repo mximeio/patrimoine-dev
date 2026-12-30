@@ -2328,8 +2328,13 @@ function ContributionPlannerModal({ data, stats, onSubmit, onClose, showToast })
                 return (
                   <div key={id} className={`cp-etape${marque}`}>
                     <div className="cp-tete">
-                      <span className="cp-pastille" style={{ background: e.color || COLORS.accent }} />
-                      <b className="cp-nom">{supportName(e)}</b>
+                      {/* L'icône verte des supports, comme dans les autres fenêtres (30/12/2026, demande de l'utilisateur : « uniforme »).
+                          Elle remplace le petit carré qui reprenait la couleur de la barre : les morceaux de la barre se suivent
+                          dans l'ordre de cette liste. */}
+                      <PastilleSupport etf={e} />
+                      <div className="cp-ident">
+                      <div className="cp-nom">{supportName(e)}</div>
+                      <div className="cp-sous">
                       {/* 🔴 LA MIRE REMPLACE LE MOT « cible » (13/08/2026, proposition de l'utilisateur
                           pour gagner de la place sur iPhone — appliqué aux DEUX plateformes).
                           ⚠️ Ce qui a décidé le desktop : l'icône `target` est **déjà** le
@@ -2360,6 +2365,8 @@ function ContributionPlannerModal({ data, stats, onSubmit, onClose, showToast })
                         {step.prixDeduit !== null && step.prixDeduit !== undefined
                           && <span className="cp-prix-deduit"> · déduit</span>}
                       </span>
+                      </div>
+                      </div>
                       {/* ⚠️ « · tout le reliquat » RETIRÉ le 13/08/2026 (demande de
                           l'utilisateur, desktop et téléphone). C'était une propriété
                           CONSTANTE de la dernière ligne, donc une mention qui ne
