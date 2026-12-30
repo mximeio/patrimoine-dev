@@ -428,7 +428,7 @@ function RubriqueSquelette({ rubrique, page = {} }) {
       <div className="colle">
         <CarteDeTete module="investments" libelle="Valeur totale" squelette
           droite={<><span className="ct-pill">{barre('sq--clair sq-pill')}</span>{kebab}</>}
-          pied={[{ label: 'Plus-value', value: barre('sq--clair sq-mt') }, { label: 'Investi', value: barre('sq--clair sq-mt') }]} />
+          pied={[{ label: 'Plus-value', value: barre('sq--clair sq-mt') }, { label: 'Versé', value: barre('sq--clair sq-mt') }]} />
         {page.alerte && (
           <div className="alerte-valo alerte-valo--page">
             <span className="alerte-valo-ico"><Icon name="calendar" size={16} /></span>

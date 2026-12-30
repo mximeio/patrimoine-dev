@@ -157,11 +157,11 @@ function PortfoliosConsolidatedView({ ctx, onOpen, showCreate, setShowCreate, on
   return (
     <div className="vue-rub">
       {/* HERO */}
-      {/* Comme la maquette C' (cartes2.html) : le pied porte Plus-value et Investi ; les dividendes
+      {/* Comme la maquette C' (cartes2.html) : le pied porte Plus-value et Versé ; les dividendes
                 montent dans la pastille du pourcentage (« +13.37 % · +1.65 € de div. »), seulement s'il y en a. Le
                 « dont … de div. » du portrait (26/10/2026) est retiré : le pied ne passe jamais à la ligne. */}
-      {/* DEUX CHIFFRES (30/12/2026, décision de l'utilisateur) : Plus-value et Investi, comme les actifs physiques. « Non investi »
-          et « Versé » s'affichent en touchant « Investi » : pas de rangée ajoutée ici, chaque enveloppe montre son « Non investi ».
+      {/* DEUX CHIFFRES (30/12/2026, décision de l'utilisateur) : Plus-value et VERSÉ, la somme mise de sa poche (celle du plafond du
+          PEA). « Investi » et « Non investi » s'affichent en touchant « Versé » : pas de rangée ajoutée ici, chaque enveloppe montre son « Non investi ».
           ⚠️ Versé ≠ Investi + Non investi dès qu'il y a un dividende, une vente avec gain ou un retrait (cf. compute.js) : ne pas
           le déduire des deux autres. */}
       <div className="colle">
@@ -180,9 +180,9 @@ function PortfoliosConsolidatedView({ ctx, onOpen, showCreate, setShowCreate, on
             </Dropdown></>}
         pied={[
           { label: 'Plus-value', value: `${positive ? '+' : ''}${fmt(consolidated.totalGain)} €` },
-          { label: 'Investi', value: `${fmt(consolidated.totalInvested)} €`, souligne: true,
-            bulle: <>Non investi : {fmt(consolidated.cashRemaining)} €<br />Versé : {fmt(consolidated.totalDeposited)} €</>,
-            bulleLue: `Non investi : ${fmt(consolidated.cashRemaining)} €, versé : ${fmt(consolidated.totalDeposited)} €` },
+          { label: 'Versé', value: `${fmt(consolidated.totalDeposited)} €`, souligne: true,
+            bulle: <>Investi : {fmt(consolidated.totalInvested)} €<br />Non investi : {fmt(consolidated.cashRemaining)} €</>,
+            bulleLue: `Investi : ${fmt(consolidated.totalInvested)} €, non investi : ${fmt(consolidated.cashRemaining)} €` },
         ]}
       />
 
@@ -442,7 +442,7 @@ function PortfolioDetailView({ ctx, portfolio, onBack }) {
               version de ce commentaire les énumérait, et ils ont changé le jour
               même. Le CHANGELOG porte le tableau complet. */}
       {/* Même « dont … de div. » que la vue Investissements (motif écrit là-bas). */}
-      {/* Deux chiffres, comme la vue Investissements (motif écrit là-bas) ; « Versé » en touchant « Investi ». */}
+      {/* Deux chiffres, comme la vue Investissements (motif écrit là-bas) ; « Investi » en touchant « Versé ». */}
       <div className="colle">
       <CarteDeTete
         module="investments" libelle="Valeur" montant={stats.totalValue}
@@ -470,8 +470,8 @@ function PortfolioDetailView({ ctx, portfolio, onBack }) {
             </Dropdown></>}
         pied={[
           { label: 'Plus-value', value: `${positive ? '+' : ''}${fmt(stats.totalGain)} €` },
-          { label: 'Investi', value: `${fmt(stats.totalInvested)} €`, souligne: true,
-            bulle: `Versé : ${fmt(stats.totalDeposited)} €` },
+          { label: 'Versé', value: `${fmt(stats.totalDeposited)} €`, souligne: true,
+            bulle: `Investi : ${fmt(stats.totalInvested)} €` },
         ]}
       />
 
