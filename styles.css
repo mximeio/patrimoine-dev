@@ -5151,9 +5151,9 @@ button.cp-seg-item { cursor: pointer; }
    sans lui, ses lignes seraient des enfants directs de `.cp-corps` et
    hériteraient de son intervalle de 16 px. */
 .cp-tableau { display: block; }
-.cp-tableau-tete, .cp-tableau-ligne { display: grid; grid-template-columns: 1fr 118px 118px; gap: 12px;
+.cp-tableau-tete, .cp-tableau-ligne { display: grid; grid-template-columns: minmax(0, 1fr) 128px 128px; gap: 12px;
   align-items: center; }
-.cp-tableau-tete { padding-bottom: 4px; }
+.cp-tableau-tete { padding-bottom: 6px; }
 /* 🔴 ALIGNÉ À GAUCHE, comme `.label` — relevé par l'utilisateur le 13/08/2026 sur
    ses captures iPhone : « Valeur actuelle (€) » et « Prix d'une part (€) » avaient
    l'air alignés à droite alors que le CONTENU des champs, lui, s'aligne à gauche.
@@ -5163,34 +5163,18 @@ button.cp-seg-item { cursor: pointer; }
    ce que font les réglages du compte courant. Il n'y avait que ce `text-align`
    pour l'en distinguer. */
 .cp-tableau-tete span { font-size: 12px; font-weight: 500; color: var(--text-muted); }
-.cp-tableau-ligne { padding: 8px 0; }
+.cp-tableau-ligne { padding: 8px 0; border-top: 1px solid var(--border); }
 .cp-tableau-total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
-  border-top: 1px solid var(--border); padding-top: 9px; margin-top: 2px;
+  border-top: 1px solid var(--border); padding: 12px 0 4px;
   font-size: 12px; color: var(--text-muted); }
 .cp-tableau-total b { font-size: 13px; font-weight: 600; color: var(--text); }
-.cp-lbl { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 13px; }
-.cp-lbl b { font-weight: 500; }
-/* 🔴 MÊME COMPORTEMENT QUE LA FENÊTRE DE MISE À JOUR SIMPLE quand une valeur
-   change — écart relevé par l'utilisateur le 13/08/2026 sur deux captures.
-   La cause : les règles de troncature sont portées par `.maj-sup-lbl .maj-sup-court`,
-   un sélecteur qui **n'atteint pas** `.cp-lbl`. Le libellé secondaire n'avait donc
-   ni `ellipsis` ni `nowrap`, et le delta n'avait pas `flex: none`.
-   **Mesuré avant/après** sur PUST (« Amundi PEA Nasdaq-100 UCITS ETF Acc ») : le
-   libellé passait de 1,7 ligne à 0,8, et le delta de 30 px à 15 — les deux se
-   coupaient en deux dès que le delta apparaissait, c'est-à-dire au moment précis
-   où l'on saisit.
-   ⚠️ On tronque le libellé **SECONDAIRE**, jamais le nom principal : c'est
-   exactement l'arbitrage du 11/08/2026 rappelé quinze lignes plus haut — un
-   secondaire tronqué est anodin (le ticker l'accompagne et identifie), un NOM
-   tronqué quand il est seul ampute ce qui dit sur quelle ligne on saisit. Le `<b>`
-   n'est pas touché ici, il continue de rétrécir et de passer à la ligne.
-   ⚠️ `display: none` en portrait reste posé plus bas : les colonnes y font 108/84 px
-   et le secondaire n'y tient pas. */
-.cp-lbl-sec { font-size: 12px; color: var(--text-muted); min-width: 0;
-  flex-shrink: 999; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Le delta repoussé à DROITE du libellé et insécable — copié de
-   `.maj-sup-lbl .maj-delta`, même motif : identité à gauche, montant à droite. */
-.cp-lbl .maj-delta { margin-left: auto; flex: none; white-space: nowrap; }
+/* Le nom sur UNE ligne, comme les lignes de support : « WPEA — MSCI World », le libellé plus petit et gris ; ce qui dépasse
+   se coupe par « … » (30/12/2026, demande de l'utilisateur). Les champs ne rétrécissent jamais pour lui laisser de la place :
+   à 96 px au téléphone, « 24299.22 » était rogné. */
+.cp-lbl { display: block; min-width: 0; font-size: 14px; line-height: 1.35;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-lbl b { font-weight: 600; }
+.cp-lbl-sec { font-size: 12px; color: var(--text-muted); }
 .cp-sanscible { text-align: right; color: var(--text-muted); }
 .cp-note { font-size: 12px; line-height: 1.45; color: var(--text-muted); margin: 4px 0 0; }
 .cp-th-court { display: none; }
@@ -5363,9 +5347,7 @@ button.cp-seg-item { cursor: pointer; }
   /* Le rail prend toute la largeur, deux moitiés égales (maquette iPhone). */
   .cp-seg { display: flex; }
   .cp-seg-item { flex: 1; padding: 6px 0; }
-  .cp-tableau-tete, .cp-tableau-ligne { grid-template-columns: 1fr 108px 84px; gap: 8px; }
-  .cp-lbl { gap: 6px; }
-  .cp-lbl-sec { display: none; }
+  .cp-tableau-tete, .cp-tableau-ligne { grid-template-columns: minmax(0, 1fr) 100px 84px; gap: 8px; }
   .cp-th-long { display: none; }
   .cp-th-court { display: inline; }
   /* 🔴 16 px MINIMUM sur les champs : en dessous, iOS Safari zoome au focus

@@ -322,8 +322,7 @@ function SavingsDetailView({ ctx, saving, onBack }) {
     showToast('Opération modifiée');
   };
   const handleDeleteOp = (op) => {
-    const label = (op.label || '').trim() || 'cette opération';
-    if (!confirm(`Supprimer "${label}" ?`)) return false;
+    if (!confirm('Supprimer cette opération ?')) return false;
     signaleEchec(Adapter.deleteSavingsOperation(user.uid, saving.id, op.id, saving.operations));
     showToast('Opération supprimée');
     return true;
@@ -559,7 +558,7 @@ function SavingsConfigureForm({ saving, onUpdateName, onUpdateInitial, onDirtyCh
 //    - iconName  : nom de l'icône SVG (composant Icon)
 //    - bg        : background-color de la pastille icône (light variant)
 //    - color     : couleur du symbole dans la pastille (foncée)
-//    - label     : libellé custom de l'op (si saisi), sinon nom du type
+//    - label     : le type, toujours. Un libellé saisi avant le 30/12/2026 reste en base mais n'est plus affiché
 //    - amount    : montant
 //    - sign      : '+' ou '−'
 //    - amountColor : couleur du montant (= color de l'icône)
@@ -569,19 +568,19 @@ function getSavingsOpDisplay(op) {
     case 'in':
       return {
         iconName: 'arrowDown', bg: 'var(--success-light)', color: couleurIcone(COLORS.success),
-        label: op.label?.trim() || 'Versement',
+        label: 'Versement',
         amount: op.amount || 0, sign: '+', amountColor: 'var(--success-fonce)',
       };
     case 'out':
       return {
         iconName: 'arrowUp', bg: 'var(--danger-light)', color: couleurIcone(COLORS.danger),
-        label: op.label?.trim() || 'Retrait',
+        label: 'Retrait',
         amount: op.amount || 0, sign: '−', amountColor: 'var(--danger-fonce)',
       };
     case 'interest':
       return {
         iconName: 'percent', bg: 'var(--info-light)', color: couleurIcone(COLORS.info),
-        label: op.label?.trim() || 'Intérêts',
+        label: 'Intérêts',
         amount: op.amount || 0, sign: '+', amountColor: 'var(--info-fonce)',
       };
     default:
@@ -624,12 +623,11 @@ function SavingsHistoryOpsTable({ ops, onEdit, onDelete }) {
 
 // Formulaire Nouvelle opération d'un livret.
 // Style aligné sur AddOperationForm des Investissements : grand sélecteur
-// de type (icône colorée + libellé + description), suivi de la date,
-// du libellé et du montant.
+// de type (icône colorée + libellé + description), suivi de la date
+// et du montant.
 function SavingsOperationForm({ initial, defaultType, onSubmit, onDelete, showToast }) {
   const [type, setType] = useState(initial?.type || defaultType || 'in');
   const [date, setDate] = useState(initial?.date || todayIso());
-  const [label, setLabel] = useState(initial?.label || '');
   const [amount, setAmount] = useState(initial?.amount ?? '');
 
   // Détection de modification pour la confirmation de fermeture du Modal.
@@ -647,17 +645,11 @@ function SavingsOperationForm({ initial, defaultType, onSubmit, onDelete, showTo
   const memeMontant = (a, b) => r2(parseFloat(a) || 0) === r2(parseFloat(b) || 0);
   const opDirty = type !== (initial?.type || defaultType || 'in')
     || date !== (initial?.date || todayIso())
-    || (label || '').trim() !== (initial?.label || '').trim()
     || !memeMontant(amount, initial?.amount);
   useEffect(() => { if (markDirty) markDirty(opDirty); }, [opDirty]); // eslint-disable-line
 
-  // 🔴 RÈGLE DU CHAMP PORTEUR (arbitrage de l'utilisateur, 10/08/2026) — commentaire
-  // complet dans `OperationForm` (checking.js). Ici il n'y a ni composite ni TR auto,
-  // donc le critère est direct : ni libellé, ni montant ⇒ la ligne serait vide.
-  // ⚠️ Le libellé est marqué « (optionnel) » sur cet écran, ce qui dit bien que le
-  // montant est le porteur habituel — mais l'inverse reste permis, et c'est le sens
-  // de la règle : on exige l'un OU l'autre.
-  const videDePorteur = !(label || '').trim() && (parseFloat(amount) || 0) === 0;
+  // 🔴 RÈGLE DU CHAMP PORTEUR (arbitrage de l'utilisateur, 10/08/2026) — commentaire complet dans `OperationForm`
+  // (checking.js). Sans libellé (retiré le 30/12/2026), le montant est le seul porteur : il est obligatoire.
 
   const types = [
     { id: 'in',       label: 'Versement', icon: 'arrowDown', color: 'var(--success-fonce)', bg: 'var(--success-light)', desc: 'Cash entrant' },
@@ -673,16 +665,14 @@ function SavingsOperationForm({ initial, defaultType, onSubmit, onDelete, showTo
     const safeAmount = Number.isFinite(a) ? r2(a) : 0;
     // Refus ANNONCÉS (10/08/2026, cf. `REFUS` dans utils.js).
     if (!!initial && !opDirty) return refuser(showToast, REFUS.rienChange);
-    if (videDePorteur) return refuser(showToast, REFUS.libelleOuMontant);
+    if (safeAmount === 0) return refuser(showToast, REFUS.champObligatoire(amountLabel));
     if (safeAmount < 0) return refuser(showToast, REFUS.montantNegatif);
     if (!date) return refuser(showToast, REFUS.dateObligatoire);
-    onSubmit({ type, date, label: (label || '').trim(), amount: safeAmount });
+    // En modification, l'adapter FUSIONNE ce patch : un ancien libellé reste donc en base.
+    onSubmit({ type, date, amount: safeAmount });
   };
 
   const amountLabel = type === 'out' ? 'Montant retiré (€)' : type === 'interest' ? 'Montant des intérêts (€)' : 'Montant versé (€)';
-  const labelPlaceholder = type === 'out' ? 'ex: Retrait vers le compte courant'
-                         : type === 'interest' ? 'ex: Intérêts annuels'
-                         : 'ex: Versement depuis le compte courant';
 
   return (
     <form noValidate onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -693,10 +683,6 @@ function SavingsOperationForm({ initial, defaultType, onSubmit, onDelete, showTo
       <div>
         <label className="label">Date</label>
         <DateInputPicker value={date} onChange={setDate} />
-      </div>
-      <div>
-        <label className="label">Libellé <span className="aide-c">facultatif</span></label>
-        <input type="text" value={label} onChange={e => setLabel(e.target.value)} className="input" placeholder={labelPlaceholder} />
       </div>
       <div>
         <label className="label">{amountLabel.replace(' (€)', '')}</label>

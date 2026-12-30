@@ -2197,8 +2197,7 @@ function ContributionPlannerModal({ data, stats, onSubmit, onClose, showToast })
                   {' '}sera investie, le reste demeure non investi.
                 </div>
               )}
-              {/* ⚠️ Ni cadre ni séparateurs de lignes : la maquette pose un simple
-                  jeu de colonnes, et le seul filet est celui du total. */}
+              {/* Un filet entre les supports, pas de cadre (maquette du 30/12/2026, piste C). */}
               <div className="cp-tableau">
                 <div className="cp-tableau-tete">
                   <span />
@@ -2208,25 +2207,24 @@ function ContributionPlannerModal({ data, stats, onSubmit, onClose, showToast })
                   <span><span className="cp-th-long">Prix d'une part (€)</span><span className="cp-th-court">Prix (€)</span><AideChamp>Le prix d'une part est demandé pour chaque support qui porte une cible non nulle. La valorisation et sa date ne sont enregistrées que si une valeur a changé.</AideChamp></span>
                 </div>
                 {etfs.map((e) => {
-                  const saisie = valeurSaisie(valeurAffichee(e));
-                  const stockee = Number((data.currentValues || {})[e.id]) || 0;
-                  const delta = saisie === null ? 0 : r2(saisie - stockee);
                   return (
                     <div key={e.id} className="cp-tableau-ligne">
                       <span className="cp-lbl">
                         {/* Plus de point de couleur à l'étape 1 (15/11/2026, décision de l'utilisateur) : on y saisit des
                             valeurs, le point n'y servait pas. L'étape 2 garde les siens. */}
-                        <b>{supportName(e)}</b>
-                        <span className="cp-lbl-sec"><LibelleSupport etf={e} prefixe=" — " /></span>
-                        {/* Le delta se lit SUR LA LIGNE du support, pas seulement
-                            au total : c'est là qu'on vient de taper. */}
-                        {delta !== 0 && <DeltaMontant valeur={delta} />}
+                        <NomSupport etf={e} Balise="b" />
+                        <LibelleSupport etf={e} className="cp-lbl-sec" prefixe=" — " />
+                        {/* ⚠️ Pas de delta sur la ligne (30/12/2026, décision de l'utilisateur) : au téléphone il n'a pas la
+                            place à droite du nom, et dessous il faisait monter le texte pendant la saisie. Il reste au
+                            total. Les fenêtres de mise à jour des valeurs gardent le leur, à droite du nom. */}
                       </span>
-                      <input type="text" inputMode="decimal" className="input num" value={valeurAffichee(e)}
+                      <input type="text" inputMode="decimal" className="input num" placeholder="0.00"
+                        aria-label={`Valeur actuelle : ${supportName(e)}`} value={valeurAffichee(e)}
                         onFocus={selectionnerAuFocus}
                         onChange={(ev) => setValeurs((v) => ({ ...v, [e.id]: nettoyerMontant(ev.target.value) }))} />
                       {aUneCible(e) ? (
-                        <input type="text" inputMode="decimal" className={`input num${refusPrix && (valeurSaisie(prixAffiche(e)) || 0) <= 0 ? ' input-erreur' : ''}`} value={prixAffiche(e)}
+                        <input type="text" inputMode="decimal" className={`input num${refusPrix && (valeurSaisie(prixAffiche(e)) || 0) <= 0 ? ' input-erreur' : ''}`} placeholder="0.00"
+                          aria-label={`Prix d'une part : ${supportName(e)}`} value={prixAffiche(e)}
                           onFocus={selectionnerAuFocus}
                           onChange={(ev) => setPrix((p) => ({ ...p, [e.id]: nettoyerMontant(ev.target.value) }))} />
                       ) : (
