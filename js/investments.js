@@ -797,9 +797,7 @@ function SupportRow({ position, lastDate }) {
           complet commence souvent par le même mot. */}
       {/* Avatar VERT, la couleur de la rubrique, comme la maquette C' (15/11/2026, demande de l'utilisateur) : la couleur
           propre du support ne sert plus qu'aux graphiques de répartition, où elle distingue les parts. */}
-      <span className="support-icon" style={{ background: fondPastille(MODULE_COLORS.investments), color: couleurIcone(MODULE_COLORS.investments) }}>
-        {initiales(position.ticker || supportName(position))}
-      </span>
+      <PastilleSupport etf={position} />
       <div className="support-main">
         <div className="support-name">
           <NomSupportBulle etf={position} />
@@ -1499,10 +1497,11 @@ function UpdateAllValuesModal({ ctx, onClose }) {
                 {supportsParValeur(p.data).map(e => (
                   <div key={e.id} className="maj-sup">
                     <span className="maj-sup-lbl">
-                      {/* Maquette C' : pas de pastille de couleur sur la ligne du support ; le nom sur une ligne, le libellé
-                          secondaire DESSOUS (ils ne se disputent plus la largeur). */}
+                      {/* La pastille d'initiales (30/12/2026), puis le nom sur une ligne et le libellé DESSOUS ; en portrait
+                          téléphone, le code seul : son libellé est dans la bulle. */}
+                      <PastilleSupport etf={e} />
                       <span className="maj-sup-t">
-                        <NomSupportBulle etf={e} className="support-nom-tip--deux">
+                        <NomSupportBulle etf={e} codeSeul className="support-nom-tip--code">
                           <NomSupport etf={e} Balise="b" />
                           <LibelleSupport etf={e} />
                         </NomSupportBulle>
@@ -1595,8 +1594,9 @@ function UpdateValuesForm({ data, onSubmit, onDirtyChange, showToast }) {
         {supportsParValeur(data).map(e => (
           <div key={e.id} className="maj-sup">
             <span className="maj-sup-lbl">
+              <PastilleSupport etf={e} />
               <span className="maj-sup-t">
-                <NomSupportBulle etf={e} className="support-nom-tip--deux">
+                <NomSupportBulle etf={e} codeSeul className="support-nom-tip--code">
                   <NomSupport etf={e} Balise="b" />
                   <LibelleSupport etf={e} />
                 </NomSupportBulle>
@@ -2172,10 +2172,13 @@ function ContributionPlannerModal({ data, stats, onSubmit, onClose, showToast })
                       <span className="cp-lbl">
                         {/* Plus de point de couleur à l'étape 1 (15/11/2026, décision de l'utilisateur) : on y saisit des
                             valeurs, le point n'y servait pas. L'étape 2 garde les siens. */}
-                        <NomSupportBulle etf={e}>
-                          <NomSupport etf={e} Balise="b" />
-                          <LibelleSupport etf={e} className="cp-lbl-sec" prefixe=" — " />
-                        </NomSupportBulle>
+                        <PastilleSupport etf={e} />
+                        <span className="cp-lbl-t">
+                          <NomSupportBulle etf={e} codeSeul>
+                            <NomSupport etf={e} Balise="b" />
+                            <LibelleSupport etf={e} className="cp-lbl-sec" prefixe=" — " />
+                          </NomSupportBulle>
+                        </span>
                         {/* ⚠️ Pas de delta sur la ligne (30/12/2026, décision de l'utilisateur) : au téléphone il n'a pas la
                             place à droite du nom, et dessous il faisait monter le texte pendant la saisie. Il reste au
                             total. Les fenêtres de mise à jour des valeurs gardent le leur, à droite du nom. */}

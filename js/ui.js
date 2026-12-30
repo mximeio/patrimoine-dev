@@ -860,6 +860,16 @@ function NomSupport({ etf, Balise = 'span', className = '', style }) {
   );
 }
 
+// La pastille d'initiales d'un support, au vert de la rubrique : une seule écriture pour la page, les « Réglages » et les trois
+// fenêtres de saisie (30/12/2026). Décorative : le code est écrit à côté.
+function PastilleSupport({ etf }) {
+  return (
+    <span className="support-icon" aria-hidden="true" style={{ background: fondPastille(MODULE_COLORS.investments), color: couleurIcone(MODULE_COLORS.investments) }}>
+      {initiales(etf.ticker || supportName(etf))}
+    </span>
+  );
+}
+
 // Le nom d'un support sur UNE ligne (« WPEA — MSCI World »), avec sa BULLE en portrait téléphone : partagé par la ligne de
 // « Supports détenus » (`SupportRow`) et par les « Réglages » d'une enveloppe (30/12/2026, demande de l'utilisateur).
 // v593 : nom complet (nom exact) si la place le permet, nom court sinon —
@@ -877,12 +887,15 @@ function NomSupport({ etf, Balise = 'span', className = '', style }) {
 // réagissait à aucun toucher : le geste est libre. Maquette Mockup-Portrait-Complet.
 // `children` : l'écriture du nom quand elle n'est pas celle de la liste (deux lignes dans « Mettre à jour les valeurs », nom en
 // gras à l'étape 1 de « Calculer un versement ») ; la bulle, elle, est la même partout.
-function NomSupportBulle({ etf, className = '', children = null }) {
+// `codeSeul` : en portrait téléphone, le code sans son libellé (fenêtres de saisie, 30/12/2026, demande de l'utilisateur : la place va
+// à l'écart et aux champs). ⚠️ La bulle existe alors dès qu'il y a un libellé, même s'il n'a pas de forme courte : sans elle, il ne
+// se lirait plus nulle part.
+function NomSupportBulle({ etf, className = '', children = null, codeSeul = false }) {
   const compact = useEcranCompact();
   const noms = nomsDuSupport(etf);
-  const nomComplet = noms.secondaireCourt ? noms.secondaireLong : (noms.principalCourt ? noms.principal : '');
+  const nomComplet = (noms.secondaireCourt || codeSeul) && noms.secondaireLong ? noms.secondaireLong : (noms.principalCourt ? noms.principal : '');
   const reperes = [etf.ticker, etf.isin].map((x) => (x || '').trim()).filter(Boolean).join(' · ');
-  const nomEtLibelle = children || (
+  const nomEtLibelle = compact && codeSeul ? <NomSupport etf={etf} Balise="b" /> : children || (
     <>
       <NomSupport etf={etf} />
       <LibelleSupport etf={etf} className="" prefixe=" — "
