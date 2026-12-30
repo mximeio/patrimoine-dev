@@ -4869,7 +4869,11 @@ button.stat-card {
 .cp-tableau-total .maj-delta { margin-left: 0; margin-right: 6px; }
 /* Sur une ligne de support, le delta est repoussé à DROITE du libellé — même
    motif que l'en-tête replié : identité à gauche, montant à droite. */
-.maj-sup-lbl .maj-delta { margin-left: auto; flex: none; white-space: nowrap; }
+.maj-sup-lbl .maj-delta, .cp-lbl .maj-delta { margin-left: auto; flex: none; white-space: nowrap; }
+/* Étape 1 de « Calculer un versement » : deux champs par ligne. Mesuré : « +24 354.04 € » tient à côté du code à 430 px, pas à 412.
+   Même seuil pour « Mettre à jour les prix » : à 393 px, l'écart mettait le nom d'un actif sur deux lignes pendant la saisie.
+   Dans les deux, l'écart total reste en bas. */
+@media (max-width: 429px) { .cp-lbl .maj-delta, .maj-sup--actif .maj-delta { display: none; } }
 .maj-vide { color: var(--text-muted); font-size: 13px; padding: 4px 0 2px; } /* ligne simple dans une carte, comme les charges vides — plus d'italique (15/11/2026) */
 /* Zone d'actions en FIN DE CORPS (total, bouton, note) — la convention des
    27 autres modales de l'app. Pas de liseré : `.form-actions` n'en a pas non
