@@ -1492,7 +1492,7 @@ function UpdateAllValuesModal({ ctx, onClose }) {
                   <div key={e.id} className="maj-sup">
                     <span className="maj-sup-lbl">
                       {/* La pastille d'initiales (30/12/2026), puis le nom sur une ligne et le libellé DESSOUS ; en portrait
-                          téléphone, il se masque si l'écart n'a plus la place (`NomsEnSaisie`). */}
+                          téléphone, il se coupe par « … » quand l'écart prend sa place (`NomsEnSaisie`). */}
                       <PastilleSupport etf={e} />
                       <span className="maj-sup-t">
                         <NomSupportBulle etf={e} enSaisie className="support-nom-tip--saisie">

@@ -4203,15 +4203,13 @@ button.stat-card {
 /* Les deux déclencheurs « en touchant » du portrait téléphone (nom d'un support,
    montant d'une charge) : un pointillé dit qu'on peut toucher. */
 .support-nom-tip, .charge-montant-tip { text-decoration: underline dotted; text-decoration-color: rgba(100, 116, 139, 0.55); text-underline-offset: 3px; }
-/* Fenêtres de saisie, portrait téléphone (`NomsEnSaisie`, 30/12/2026) : le code, puis son nom court dessous. Le pointillé est sous
-   la dernière ligne visible : le nom, ou le code quand le nom est masqué. Marge négative : même cible au doigt, même hauteur de ligne. */
-.support-nom-tip--saisie { position: relative; display: grid; gap: 1px; justify-content: start; min-width: 0; max-width: 100%; margin: -9px 0; text-decoration: none; }
+/* Fenêtres de saisie, portrait téléphone (`NomsEnSaisie`, 30/12/2026) : le code, puis son nom court dessous. Le nom se coupe
+   par « … » quand l'écart prend sa place : le code ne bouge pas. Pointillé sous la dernière ligne. Marge négative : même cible au doigt, même hauteur de ligne. */
+.support-nom-tip--saisie { display: grid; gap: 1px; justify-content: start; min-width: 0; max-width: 100%; margin: -9px 0; text-decoration: none; }
 .support-nom-tip--saisie > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 @supports (overflow: clip) { .support-nom-tip--saisie > * { overflow-x: clip; overflow-y: visible; } } /* sinon le pointillé est rogné */
-.support-nom-tip--saisie > .support-nom-court, .support-nom-tip--saisie > b:last-child,
-.support-nom-tip--saisie > b:has(+ .support-nom-court--masque) { text-decoration: underline dotted; text-decoration-color: rgba(100, 116, 139, 0.55); text-underline-offset: 3px; }
+.support-nom-tip--saisie > .support-nom-court, .support-nom-tip--saisie > b:last-child { text-decoration: underline dotted; text-decoration-color: rgba(100, 116, 139, 0.55); text-underline-offset: 3px; }
 .support-nom-court { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
-.support-nom-tip--saisie > .support-nom-court--masque { position: absolute; visibility: hidden; pointer-events: none; }
 /* ⚠️ Dans la colonne flex du montant, `.infotip-txt` devient un bloc : son
    padding vertical (la cible au doigt) ferait GRANDIR la ligne de 18 pt. La
    marge négative le compense — même cible, même hauteur de ligne. */
