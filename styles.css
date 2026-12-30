@@ -5194,7 +5194,7 @@ button.cp-seg-item { cursor: pointer; }
 .cp-lbl-t { display: block; flex: 1 1 0; min-width: 0;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @supports (overflow: clip) { .cp-lbl-t { overflow-x: clip; overflow-y: visible; } } /* la zone à toucher du nom reste entière en hauteur */
-.cp-lbl b { font-weight: 600; }
+.cp-lbl b { font-weight: 500; } /* la graisse d'un nom de support partout ailleurs (30/12/2026) */
 .cp-lbl-sec { font-size: 12px; color: var(--text-muted); }
 .cp-sanscible { text-align: right; color: var(--text-muted); }
 .cp-note { font-size: 12px; line-height: 1.45; color: var(--text-muted); margin: 4px 0 0; }
