@@ -5197,11 +5197,11 @@ button.cp-seg-item { cursor: pointer; }
    Quatre règles mortes partent avec lui (`.cp-rappel`, `.cp-rappel-ok`, `.cp-modifier`).
    Le retour se fait par l'onglet « 1 · Valeurs » — cf. le commentaire du JSX. */
 
-/* Ce qu'on ajoute (un champ), puis ce dont on dispose : une ligne, le montant à droite et le détail dessous, entre deux traits
+/* Ce qu'on ajoute (un champ), puis ce dont on dispose : une ligne, le montant à droite et le détail dessous, sous un trait
    (30/12/2026 : plus de cadre dans la fenêtre, CLAUDE.md §7 point 7 bis). */
 .cp-duo { display: grid; gap: 12px; }
 .cp-assiette { display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: 12px;
-  border: solid var(--border); border-width: 1px 0; padding: 11px 0; }
+  border-top: 1px solid var(--border); padding-top: 11px; } /* le trait du bas est celui du premier support */
 .cp-assiette .cp-carte-lbl { margin: 0; font-size: 14px; color: var(--text); }
 .cp-assiette .cp-carte-detail { grid-column: 1 / -1; margin-top: 2px; }
 .cp-carte-lbl { display: block; font-size: 13px; font-weight: 500; color: var(--text-light); margin-bottom: 6px; } /* comme un libellé de champ, plus de capitales (15/11/2026) */
@@ -5209,22 +5209,6 @@ button.cp-seg-item { cursor: pointer; }
 .cp-carte-detail { font-size: 12px; color: var(--text-muted); margin-top: 5px; line-height: 1.45; }
 .cp-carte-detail b { color: var(--text); }
 .cp-versement { font-size: 19px; font-weight: 600; letter-spacing: -.02em; }
-
-/* La barre de répartition */
-.cp-barre-bloc { margin-top: 2px; }
-.cp-barre-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
-  margin-bottom: 7px; }
-.cp-barre-tete span:first-child { font-size: 13px; font-weight: 500; color: var(--text-light); } /* en clair (15/11/2026) */
-/* ⚠️ Le second `span` a disparu du JSX le 13/08/2026 (la légende « le trait blanc
-   marque la cible »). La règle est retirée avec lui — `span:first-child` porte seul
-   le titre, et le `justify-content: space-between` du parent n'a plus qu'un enfant
-   à placer, donc il l'aligne à gauche comme voulu. */
-.cp-barre { display: flex; height: 22px; border-radius: var(--radius-sm); overflow: hidden;
-  background: var(--surface-hover); position: relative; }
-.cp-barre-part { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
-/* 🔴 Le repère de CIBLE, posé sur la position cumulée — pas au bord du segment. */
-.cp-barre-cible { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff;
-  opacity: .9; transform: translateX(-1px); }
 
 /* Les supports : des lignes entre des traits, plus des cartes (30/12/2026, CLAUDE.md §7 point 7 bis). La marge du bas annule l'intervalle
    de `.cp-corps`, pour que les lignes se touchent. */
@@ -5326,6 +5310,8 @@ button.cp-seg-item { cursor: pointer; }
    donne son rythme à la maquette. Sans ça, chaque bloc doit gérer sa marge et
    elles finissent par diverger. */
 .cp-corps { --cp-ecart: 16px; display: flex; flex-direction: column; gap: var(--cp-ecart); }
+/* Le résultat, sous un trait qui ferme la liste des supports (30/12/2026 : les cases étaient collées à la dernière ligne). */
+.cp-corps .ind-fen { border-top: 1px solid var(--border); padding-top: 16px; }
 
 @media (max-width: 640px) and (orientation: portrait) {
   /* Le rail prend toute la largeur, deux moitiés égales (maquette iPhone). */

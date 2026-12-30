@@ -70,14 +70,6 @@ const fondPastille = (couleur) => FOND_PASTILLE[String(couleur).toLowerCase()] |
 // La pastille d'initiales d'un compte, d'un livret, d'une enveloppe, d'un actif ou d'un support : le fond PÂLE de sa rubrique, partout
 // (30/12/2026). La couleur pleine reste à la carte de tête, au titre des fenêtres et au bouton principal : essayée sur les listes
 // (DEV v1397-v1398), elle chargeait trop les fenêtres.
-// L'encre lisible (4,5:1) d'un texte posé SUR une couleur pleine choisie par l'utilisateur : blanc, sinon bleu nuit.
-function encreSur(couleur) {
-  const h = String(couleur || '').replace('#', '');
-  if (!/^[0-9a-f]{6}$/i.test(h)) return '#0f172a';
-  const [r, v, b] = [0, 2, 4].map((i) => { const x = parseInt(h.slice(i, i + 2), 16) / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
-  return 1.05 / (0.2126 * r + 0.7152 * v + 0.0722 * b + 0.05) >= 4.5 ? '#ffffff' : '#0f172a';
-}
-
 const stylePastille = (module) => ({ background: fondPastille(MODULE_COLORS[module]), color: couleurIcone(MODULE_COLORS[module]) });
 
 // Format hybride : séparateur de milliers à la française (espace fine),

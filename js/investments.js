@@ -2261,40 +2261,6 @@ function ContributionPlannerModal({ data, stats, onSubmit, onClose, showToast })
                 </div>
               </div>
 
-              {!!plan.steps.length && (
-                <div className="cp-barre-bloc">
-                  <div className="cp-barre-tete">
-                    <span>Répartition après versement</span>
-                    {/* ⚠️ « le trait blanc marque la cible » RETIRÉ le 13/08/2026
-                        (demande de l'utilisateur, desktop et téléphone) : sur un écran
-                        de 390 px cette légende touchait le bord droit.
-                        ⚠️ C'est la légende la MOINS devinable du lot, et il faut le
-                        savoir : contrairement aux couleurs de liseré, qu'on apprend en
-                        agissant (on touche `+`, la couleur apparaît), rien ne fait
-                        découvrir qu'un trait tombé DANS un segment signifie que le
-                        support dépasse sa cible. La remettre coûte une ligne. */}
-                  </div>
-                  {/* 🔴 Les repères sont posés aux positions de CIBLE cumulées, en
-                      absolu — et non au bord des segments. C'est ce qui rend
-                      l'écart lisible : le trait tombe DANS le segment quand le
-                      support dépasse, à l'extérieur quand il est en retard. */}
-                  <div className="cp-barre">
-                    {plan.steps.map((s) => (
-                      <div key={s.id} className="cp-barre-part"
-                        style={{ width: `${Math.max(0, s.pctAfter)}%`, background: etfDe(s.id).color || COLORS.accent, color: encreSur(etfDe(s.id).color || COLORS.accent) }}>
-                        {/* Les initiales de la pastille du support : le lien entre la barre et la liste (30/12/2026). Sous 10 %, pas la place. */}
-                        {s.pctAfter >= 10 && initiales(etfDe(s.id).ticker || supportName(etfDe(s.id)))}
-                      </div>
-                    ))}
-                    {plan.steps.map((s, i) => {
-                      const cumul = plan.steps.slice(0, i + 1).reduce((a, x) => a + x.target, 0);
-                      return cumul >= 99.9 ? null
-                        : <span key={`c-${s.id}`} className="cp-barre-cible" style={{ left: `${cumul}%` }} />;
-                    })}
-                  </div>
-                </div>
-              )}
-
               {/* 🔴 UNE SEULE LISTE, CLÉS STABLES — deux listes faisaient CHANGER
                   DE PARENT un support dès qu'on tapait son prix, React démontait
                   l'`input` en cours de saisie et le focus mourait avec le nœud. */}
