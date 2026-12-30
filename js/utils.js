@@ -67,11 +67,12 @@ const FOND_PASTILLE = {
 };
 const fondPastille = (couleur) => FOND_PASTILLE[String(couleur).toLowerCase()] || `color-mix(in srgb, ${couleur} 8%, #ffffff)`;
 
-// La pastille de ce qui CONTIENT — compte courant, livret, enveloppe — est PLEINE, à la couleur de la carte de tête de sa rubrique
-// (30/12/2026, règle de l'utilisateur) : une petite version de la carte qui s'ouvre. Ce qui est DEDANS, ou n'ouvre rien (supports,
-// actifs physiques), garde la pastille pâle (`fondPastille` / `couleurIcone`). Rend le style, ou `null` pour une rubrique sans contenant.
-const PASTILLE_PLEINE = { checking: '#4f46e5', savings: '#0e7490', investments: '#047857' };
-const pastillePleine = (module) => (PASTILLE_PLEINE[module] ? { background: PASTILLE_PLEINE[module], color: '#ffffff' } : null);
+// La pastille du PREMIER NIVEAU d'une rubrique — compte courant, livret, enveloppe, actif physique — est PLEINE, à la couleur de la
+// carte de tête (30/12/2026, règle de l'utilisateur). Ce qui est rangé DEDANS, donc un support, garde la pastille pâle
+// (`fondPastille` / `couleurIcone`).
+const PASTILLE_PLEINE = { checking: '#4f46e5', savings: '#0e7490', investments: '#047857', physical: '#f2b33d' };
+// Lettres blanches, sauf sur l'ambre : le brun de sa carte, le blanc ne s'y lit pas.
+const pastillePleine = (module) => ({ background: PASTILLE_PLEINE[module], color: module === 'physical' ? '#2b1d00' : '#ffffff' });
 
 // Format hybride : séparateur de milliers à la française (espace fine),
 // mais point décimal à l'anglo-saxonne — cohérent avec la saisie qui produit

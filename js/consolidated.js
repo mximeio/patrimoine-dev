@@ -467,7 +467,7 @@ function RubriqueSquelette({ rubrique, page = {} }) {
         <div>
           {Array.from({ length: n('detenus') }, (_, i) => (
             <div key={i} className="support-row">
-              <span className="support-icon" style={{ background: fondPastille(MODULE_COLORS.physical) }} />
+              <span className="support-icon" style={pastillePleine('physical')} />
               <div className="support-main">
                 <div className="support-name">{barre('sq-lib', { width: largeurs[(i + 4) % largeurs.length] })}</div>
                 <div className="support-sub">{barre('sq-sub')}</div>

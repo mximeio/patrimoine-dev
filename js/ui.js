@@ -1304,14 +1304,9 @@ function EmptyState({ icon, title, hint }) {
   );
 }
 
-// La pastille d'un compte, d'un livret, d'une enveloppe (pleine) ou d'un actif (pâle) dans une FENÊTRE : règle de `pastillePleine`.
+// La pastille d'un compte, d'un livret, d'une enveloppe ou d'un actif physique : la règle de `pastillePleine` (utils.js).
 function PastilleEntite({ module, nom }) {
-  const couleur = MODULE_COLORS[module] || COLORS.accent;
-  return (
-    <span className="support-icon" aria-hidden="true" style={pastillePleine(module) || { background: fondPastille(couleur), color: couleurIcone(couleur) }}>
-      {initiales(nom)}
-    </span>
-  );
+  return <span className="support-icon" aria-hidden="true" style={pastillePleine(module)}>{initiales(nom)}</span>;
 }
 
 // La fenêtre « ⋯ › Réglages » d'une liste (harmonisation des rubriques, 26/11/2026) : une ligne par compte, livret, enveloppe ou
