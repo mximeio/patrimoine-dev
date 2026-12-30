@@ -1887,9 +1887,8 @@ input[type="month"] {
 .pastilles-cc > .pastille-cc:only-child .pcc-long { display: inline; }
 .pastilles-cc > .pastille-cc:only-child .pcc-court { display: none; }
 .pastille-cc b { font-size: 13px; font-weight: 600; white-space: nowrap; }
-/* Enveloppe, au téléphone : « Màj » prend sa largeur, « Non investi » le reste — à parts égales, il se coupait dès 1 000 € à 390 px. */
-@media (max-width: 480px) { .pastilles-cc.pastilles-cc--env { grid-template-columns: minmax(0, 1fr) auto; } }
-/* Enveloppe, très petits téléphones : sans les icônes, « Non investi » et « Màj » tiennent entiers à 320 px (jusqu’à 999 €). */
+/* Enveloppe, très petits téléphones : sans les icônes, « Non investi » et « Màj » tiennent à 320 px (petits montants). Deux moitiés ÉGALES à toutes
+   les largeurs, alignées sur les deux chiffres de la carte : « Non investi » reste faible (décision de l'utilisateur, 30/12/2026). */
 @media (max-width: 360px) { .pastilles-cc--env .pastille-cc { padding: 0 8px; gap: 4px; } .pastilles-cc--env .pastille-cc-ico { display: none; } }
 .pastille-cc-tr { cursor: pointer; }
 .pastille-cc-tr .pastille-cc-ico { color: var(--tr-clair); } /* exception TR, cf. --tr-clair */
