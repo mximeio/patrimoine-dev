@@ -384,8 +384,15 @@ function hasTRInList(items) {
 //  Performance :
 //    totalGain = (current − invested) + (soldAmount − soldCost) + dividendsRecu
 //              = gainLatent          + gainRealized            + dividendes
-//  Base du % : totalPurchased (somme cumulée des achats, base stable)
+//  Base du % : l'argent VERSÉ (cf. pctGainEnveloppe) ; par support, ses achats cumulés
 // ============================================================
+// 🔴 SUR LE VERSÉ, plus sur les achats cumulés (30/12/2026) : vendre puis racheter gonfle les achats sans argent nouveau, et le
+// pourcentage baissait à chaque rachat (8.04 % → 6.92 % pour une même plus-value). Sans versement saisi, les achats font foi.
+function pctGainEnveloppe(gain, verse, achats) {
+  const base = verse > 0 ? verse : achats;
+  return base > 0 ? (gain / base) * 100 : 0;
+}
+
 function computePortfolioStats(data) {
   const { operations, currentValues, etfs } = data;
   // ⚠️ `date` GARDÉE : une opération sans date levait une exception ici
@@ -448,8 +455,7 @@ function computePortfolioStats(data) {
   const gainLatent   = totalCurrent - totalInvested;
   const gainRealized = totalSoldAmount - totalSoldCost;
   const totalGain    = gainLatent + gainRealized + totalDividends;
-  // Base de référence pour le % : achats cumulés (jamais ne diminue)
-  const totalGainPct = totalPurchased > 0 ? (totalGain / totalPurchased) * 100 : 0;
+  const totalGainPct = pctGainEnveloppe(totalGain, totalDeposited, totalPurchased);
   const totalValue   = totalCurrent + cashRemaining;
 
   // Positions par support
@@ -633,7 +639,7 @@ function computeInvestmentsConsolidated(portfolios) {
   const gainLatent   = totalCurrent - totalInvested;
   const gainRealized = totalSoldAmount - totalSoldCost;
   const totalGain    = gainLatent + gainRealized + totalDividends;
-  const totalGainPct = totalPurchased > 0 ? (totalGain / totalPurchased) * 100 : 0;
+  const totalGainPct = pctGainEnveloppe(totalGain, totalDeposited, totalPurchased);
   // Valeur réelle consolidée des comptes investissement : supports + cash
   const totalValue = totalCurrent + cashRemaining;
   const hasDistributing = stats.some(s => s.hasDistributing);
