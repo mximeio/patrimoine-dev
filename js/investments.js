@@ -1487,7 +1487,7 @@ function UpdateAllValuesModal({ ctx, onClose }) {
               <span className={`maj-chev${ouverte ? ' open' : ''}`}><Icon name="chevronDown" size={12} /></span>
             </button>
             {ouverte && (
-              <div style={{ marginTop: 6 }}>
+              <div className="maj-env-lignes">
                 {supportsParValeur(p.data).map(e => (
                   <div key={e.id} className="maj-sup">
                     <span className="maj-sup-lbl">
@@ -2251,14 +2251,9 @@ function ContributionPlannerModal({ data, stats, onSubmit, onClose, showToast })
                   donc on rencontrait « Assiette 0,69 € » AVANT d'avoir rien saisi — un
                   chiffre qui ne veut encore rien dire. Maintenant on tape, puis on voit la
                   conséquence juste en dessous.
-                  ⚠️ Aucun CSS à changer : les deux cartes sont en `flex: 1`, donc inverser
-                  l'ordre du DOM suffit — à gauche en desktop, en premier en portrait.
                   ⚠️ Écart assumé avec la maquette, qui pose l'assiette en premier. */}
               <div className="cp-duo">
-                {/* ⚠️ Plus de `cp-carte--saisie` : la carte de saisie ne se teinte
-                    plus (13/08/2026). Le champ blanc bordé suffit à dire qu'on y
-                    tape — cf. le commentaire de `styles.css`. */}
-                <div className="cp-carte">
+                <div>
                   <label className="cp-carte-lbl">Versement prévu (€)</label>
                   <input type="text" inputMode="decimal" className="input num cp-versement" value={versement}
                     onFocus={selectionnerAuFocus}
@@ -2268,7 +2263,7 @@ function ContributionPlannerModal({ data, stats, onSubmit, onClose, showToast })
                       plan répartit déjà le seul cash, et la carte d'assiette le montre en
                       clair juste à côté (« 0 € versés + 0.69 € non investi »). */}
                 </div>
-                <div className="cp-carte">
+                <div className="cp-assiette">
                   <div className="cp-carte-lbl">Assiette à répartir</div>
                   <div className="cp-carte-val num">{fmt(plan.investissable)} €</div>
                   <div className="cp-carte-detail">
@@ -2477,11 +2472,11 @@ function ContributionPlannerModal({ data, stats, onSubmit, onClose, showToast })
 
               {!!plan.steps.length && (
                 <>
-                  <div className="cp-synthese">
-                    <div><span>Investi</span><b className="num">{fmt(plan.invested)} €</b></div>
-                    <div><span>Reliquat non investi</span><b className="num">{fmt(plan.left)} €</b></div>
-                    <div><span>Écart maximal</span><b className="num">{fmt(ecartMax)} pt</b></div>
-                  </div>
+                  <IndicateursFenetre cellules={[
+                    { label: 'Investi', value: `${fmt(plan.invested)} €` },
+                    { label: 'Non investi', value: `${fmt(plan.left)} €` },
+                    { label: 'Écart max', value: `${fmt(ecartMax)} pt` },
+                  ]} />
 
                   {plan.left < 0 ? (
                     <div className="cp-etat cp-etat--rouge">
