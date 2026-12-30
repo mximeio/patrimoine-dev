@@ -316,7 +316,7 @@ function EtfsList({ data, onUpdate, onPersist, showToast }) {
                     l'avoir jamais employé : elle n'affichait que le nom court, alors
                     que c'est l'écran où l'on CONFIGURE un support. Relevé par
                     l'utilisateur le 10/08/2026. */}
-                <span className="support-edit-l1"><NomSupport etf={e} Balise="b" />{tk && court && <span className="support-edit-lbl"> {court}</span>}</span>
+                <span className="support-edit-l1"><NomSupport etf={e} Balise="b" />{tk && court && <span className="support-edit-lbl"> — {court}</span>}</span>
                 {nomComplet && <small className="support-edit-complet">{nomComplet}</small>}
               </span>
               <span className="support-edit-cible num">{e.target != null && e.target !== '' ? `${fmt(e.target)} %` : ''}</span>
