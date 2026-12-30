@@ -1193,8 +1193,9 @@ function CarteDeTete({ module, libelle, droite, montant, pied, children, dessous
               </>);
             // `bulle` (16/11/2026) : le détail de la case, au survol ou au toucher de TOUTE la case — « 3 184.48 € pointés sur
             // 3 313.48 € » sous « Sorties à pointer 129.00 € ». La case devient alors le déclencheur textuel d'InfoTip.
+            // `bulleLue` : le texte lu quand `bulle` est du JSX ; `souligne` : pointillé sous l'intitulé, signe du toucher (30/12/2026).
             if (c.bulle) return (
-              <InfoTip key={i} label={`${c.label} ${c.value} — ${c.bulle}`} content={c.bulle} className={`${cls} ct-cel-bulle`} popClassName="infotip-pop--wrap">{corps}</InfoTip>
+              <InfoTip key={i} label={`${c.label} ${c.value} — ${c.bulleLue || c.bulle}`} content={c.bulle} className={`${cls} ct-cel-bulle${c.souligne ? ' ct-cel-souligne' : ''}`} popClassName="infotip-pop--wrap">{corps}</InfoTip>
             );
             return (
               <div key={i} className={cls}>{corps}</div>

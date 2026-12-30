@@ -157,25 +157,13 @@ function PortfoliosConsolidatedView({ ctx, onOpen, showCreate, setShowCreate, on
   return (
     <div className="vue-rub">
       {/* HERO */}
-      {/* Comme la maquette C' (cartes2.html) : le pied porte Plus-value, Investi et CASH NON INVESTI ; les dividendes
+      {/* Comme la maquette C' (cartes2.html) : le pied porte Plus-value et Investi ; les dividendes
                 montent dans la pastille du pourcentage (« +13.37 % · +1.65 € de div. »), seulement s'il y en a. Le
                 « dont … de div. » du portrait (26/10/2026) est retiré : le pied ne passe jamais à la ligne. */}
-      {/* « Investi » SEUL depuis le 14/08/2026 — le « / versé » est retiré.
-                Décision de l'utilisateur, sur deux motifs : la carte « Cash non
-                investi » juste en dessous porte l'information utile (combien dort),
-                et le module Actifs physiques n'affiche lui aussi que « Investi ».
-                ⚠️ Les deux nombres ne disaient PAS la même chose, et le versé n'est
-                pas reconstituable au centime depuis le cash — `cashRemaining` compte
-                aussi les dividendes, les ventes et les retraits (cf. compute.js).
-                C'est donc un arbitrage, pas la suppression d'un doublon.
-                ⚠️ Conséquence assumée : sur CETTE vue, le montant versé n'est plus
-                affiché nulle part (il n'y a pas de carte « Versé » ici, seulement sur
-                la page d'une enveloppe). Le sous-titre « N % du versé » de la carte
-                cash y renvoie sans le montrer.
-                ⚠️ `fmt` et non `fmtNoDec` : dans ce même hero, la valeur totale, la
-                plus-value et les dividendes sont déjà à 2 décimales — cette ligne
-                était la seule arrondie à l'unité, et elle affichait « 25 845 /
-                25 845 € » pour deux nombres pourtant différents. */}
+      {/* DEUX CHIFFRES (30/12/2026, décision de l'utilisateur) : Plus-value et Investi, comme les actifs physiques. « Non investi »
+          et « Versé » s'affichent en touchant « Investi » : pas de rangée ajoutée ici, chaque enveloppe montre son « Non investi ».
+          ⚠️ Versé ≠ Investi + Non investi dès qu'il y a un dividende, une vente avec gain ou un retrait (cf. compute.js) : ne pas
+          le déduire des deux autres. */}
       <div className="colle">
       <CarteDeTete
         module="investments" libelle="Valeur totale" montant={consolidated.totalValue}
@@ -192,8 +180,9 @@ function PortfoliosConsolidatedView({ ctx, onOpen, showCreate, setShowCreate, on
             </Dropdown></>}
         pied={[
           { label: 'Plus-value', value: `${positive ? '+' : ''}${fmt(consolidated.totalGain)} €` },
-          { label: 'Investi', value: `${fmt(consolidated.totalInvested)} €` },
-          { label: 'Non investi', value: `${fmt(consolidated.cashRemaining)} €` },
+          { label: 'Investi', value: `${fmt(consolidated.totalInvested)} €`, souligne: true,
+            bulle: <>Non investi : {fmt(consolidated.cashRemaining)} €<br />Versé : {fmt(consolidated.totalDeposited)} €</>,
+            bulleLue: `Non investi : ${fmt(consolidated.cashRemaining)} €, versé : ${fmt(consolidated.totalDeposited)} €` },
         ]}
       />
 
@@ -453,11 +442,7 @@ function PortfolioDetailView({ ctx, portfolio, onBack }) {
               version de ce commentaire les énumérait, et ils ont changé le jour
               même. Le CHANGELOG porte le tableau complet. */}
       {/* Même « dont … de div. » que la vue Investissements (motif écrit là-bas). */}
-      {/* Même décision que le hero de la vue Investissements (14/08/2026), où
-                le motif complet est écrit — ne pas le dupliquer ici.
-                ⚠️ Sur CETTE page, « Versé » et « Investi » ont chacun leur carte
-                juste en dessous : elles sont passées à `fmt` en même temps, sinon le
-                même nombre s'afficherait à deux précisions à quelques centimètres. */}
+      {/* Deux chiffres, comme la vue Investissements (motif écrit là-bas) ; « Versé » en touchant « Investi ». */}
       <div className="colle">
       <CarteDeTete
         module="investments" libelle="Valeur" montant={stats.totalValue}
@@ -485,18 +470,18 @@ function PortfolioDetailView({ ctx, portfolio, onBack }) {
             </Dropdown></>}
         pied={[
           { label: 'Plus-value', value: `${positive ? '+' : ''}${fmt(stats.totalGain)} €` },
-          { label: 'Investi', value: `${fmt(stats.totalInvested)} €` },
-          { label: 'Non investi', value: `${fmt(stats.cashRemaining)} €` },
+          { label: 'Investi', value: `${fmt(stats.totalInvested)} €`, souligne: true,
+            bulle: `Versé : ${fmt(stats.totalDeposited)} €` },
         ]}
       />
 
-      {/* MODERNISATION C' (15/11/2026) : « Investi » et « Cash non investi » sont dans la carte de tête ; restent deux
-          pastilles fines, « Versé » et « Màj » — celle-ci ouvre la mise à jour des valeurs. */}
-      <div className="pastilles-cc">
-        <div className="pastille-cc" title={`${stats.sortedOperations.filter(o => o.type === 'deposit').length} versement(s)`}>
-          <span className="pastille-cc-ico"><Icon name="arrowDown" size={13} /></span>
-          <span className="pastille-cc-lib">Versé</span>
-          <b className="num">{eur(stats.totalDeposited)}</b>
+      {/* Deux pastilles fines : « Non investi » (à la place de « Versé » depuis le 30/12/2026) et « Màj », qui ouvre la mise à
+          jour des valeurs. */}
+      <div className="pastilles-cc pastilles-cc--env">
+        <div className="pastille-cc">
+          <span className="pastille-cc-ico"><Icon name="coin" size={13} /></span>
+          <span className="pastille-cc-lib">Non investi</span>
+          <b className="num">{eur(stats.cashRemaining)}</b>
         </div>
         <button type="button" className="pastille-cc pastille-cc-ouvre" onClick={() => setModal('values')} aria-label="Mettre à jour les valeurs">
           <span className="pastille-cc-ico"><Icon name="calendar" size={13} /></span>

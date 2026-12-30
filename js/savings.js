@@ -1,10 +1,16 @@
 // ============================================================
 //  MODULE ÉPARGNE
 //  Architecture symétrique au module Investissements :
-//   - SavingsList : vue consolidée avec hero card + stat cards + liste
+//   - SavingsList : vue consolidée avec hero card + liste
 //   - SavingsDetail : sous-page d'un livret avec hero card, kebab, stats, opérations
 //  Le solde est calculé : initialBalance + somme(in + interest) − somme(out).
 // ============================================================
+
+// La date de la dernière opération datée, d'un livret ou de tous ; « — » s'il n'y en a pas.
+function derniereOperation(livrets) {
+  const d = livrets.flatMap(l => (l.operations || []).map(o => o.date)).filter(Boolean).sort().pop();
+  return d ? fmtDateNumeric(d) : '—';
+}
 
 function SavingsView({ ctx }) {
   const { user, savings, showToast } = ctx;
@@ -125,8 +131,9 @@ function SavingsConsolidatedView({ ctx, onOpen, showCreate, setShowCreate, onCre
               </button>
             </Dropdown>}
         pied={[
-          { label: 'Nombre de comptes', value: savings.length },
           { label: 'Intérêts perçus', value: `+${fmt(totalInterest)} €` },
+          // À la place de « Nombre de comptes » (30/12/2026), déjà écrit en tête de la liste juste dessous.
+          { label: 'Dernière opération', court: 'Dernière op.', value: derniereOperation(savings) },
         ]}
       />
       </div>
@@ -355,10 +362,7 @@ function SavingsDetailView({ ctx, saving, onBack }) {
         pied={[
           { label: 'Intérêts perçus', value: `+${fmt(stats.interets)} €` },
           // 2ᵉ cellule de la maquette C' (15/11/2026) : la date de la dernière opération datée du livret.
-          { label: 'Dernière opération', court: 'Dernière op.', value: (() => {
-            const d = (saving.operations || []).map(o => o.date).filter(Boolean).sort().pop();
-            return d ? fmtDateNumeric(d) : '—';
-          })() },
+          { label: 'Dernière opération', court: 'Dernière op.', value: derniereOperation([saving]) },
         ]}
       />
       </div>
