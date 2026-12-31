@@ -716,7 +716,7 @@ function ChargesModal({ ctx, onClose }) {
     { label: 'Revenu net', key: 'nets', dir: 'more-good' },
     { label: 'Charges', key: 'aPayer', dir: 'more-bad' },
     { label: 'Il reste', key: 'restant', dir: 'more-good' },
-    { label: 'Compte joint', court: 'CJ', key: 'virement', dir: 'neutral' },
+    { label: 'Compte joint', court: 'Cpt joint', key: 'virement', dir: 'neutral' },
   ];
 
   return (

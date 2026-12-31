@@ -854,7 +854,7 @@ input[type="month"] {
 .ch-carte.cmpp .cmpp-tab td { font-size: 13px; padding: 9px 8px; }
 @media (max-width: 400px) { .ch-carte.cmpp .cmpp-tab th, .ch-carte.cmpp .cmpp-tab td { padding-left: 5px; padding-right: 5px; } } /* « Comparer » : cinq colonnes sans défiler à 393 px */
 .cmp-court { display: none; }
-@media (max-width: 389px) { .cmp-long { display: none; } .cmp-court { display: inline; } } /* « CJ » là où « Compte joint » déborderait (idée de l'utilisateur) */
+@media (max-width: 389px) { .cmp-long { display: none; } .cmp-court { display: inline; } } /* « Cpt joint » là où « Compte joint » déborderait (idée de l'utilisateur) */
 .ch-carte.cmpp .cmpp-tab td.cmpp-sc, .ch-carte.cmpp .cmpp-tab th.cmpp-sc { background: var(--surface); padding-left: 0; box-shadow: none; }
 .ch-carte.cmpp .cmpp-tab th:last-child, .ch-carte.cmpp .cmpp-tab td:last-child { padding-right: 0; }
 .ch-carte.cmpp .cmpp-tab tr.ref td, .ch-carte.cmpp .cmpp-tab tr.ref td.cmpp-sc { background: var(--surface); }
