@@ -636,34 +636,23 @@ input[type="month"] {
 /* Symbole € atténué (cohérent avec .tx-currency de l'app) */
 .cur { color: var(--text-muted); font-weight: 500; }
 
-/* « Comparer les scénarios » : un face à face avec la référence (31/12/2026). Une personne = un tableau sur fond blanc, sans cadre :
-   le calcul, posé comme une addition, puis les versements. L'écart en % est à gauche de son montant.
+/* « Comparer les scénarios » (31/12/2026) : une personne = un tableau sur fond blanc, sans cadre, le même trait sous chaque ligne ;
+   les scénarios en colonnes égales, la référence teintée, l'écart en % sous le montant.
    Exact ou arrondi : décidé sur la place MESURÉE (`cmp-rond`, `cmp-serre`, posées par ComparaisonScenarios). */
-.cmp-face { display: grid; gap: 14px; }
-.cmp-choix { display: grid; gap: 8px; }
-.cmp-choix > span { font-size: 12px; color: var(--text-muted); }
-.cmp-choix .charges-tabbar { margin: 0; padding: 0; border: 0; min-width: 0; }
+.cmp-tous { display: grid; gap: 18px; }
 .cmp-scroll { min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.cmp-tab { width: 100%; border-collapse: collapse; font-size: 14px; }
-.cmp-tab th, .cmp-tab td { padding: 0 0 0 10px; text-align: right; white-space: nowrap; font-weight: 500; }
-.cmp-tab th:first-child { width: 100%; padding-left: 0; text-align: left; font-weight: 400; }
-.cmp-tab th:last-child, .cmp-tab td:last-child { padding-left: 18px; }
-.cmp-tab .cmp-ref { font-weight: 400; color: var(--text-muted); }
-/* Largeurs minimales : sans aucun écart, la colonne se resserrait, et les deux personnes ne s'alignaient plus. */
-.cmp-tab td.cmp-ref { min-width: 84px; } .cmp-tab td:last-child { min-width: 156px; }
-.cmp-rond .cmp-tab td.cmp-ref { min-width: 60px; } .cmp-rond .cmp-tab td:last-child { min-width: 112px; }
-.cmp-tab thead th { height: var(--ligne-moyen); font-size: 12px; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; border-bottom: 1px solid var(--border); }
-.cmp-tab thead .cmp-ref { font-weight: 500; color: var(--accent); }
-.cmp-pers { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; overflow-wrap: break-word; }
+.cmp-tab { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; }
+.cmp-tab th, .cmp-tab td { box-sizing: border-box; padding: 6px 6px 5px 4px; text-align: right; white-space: nowrap; font-weight: 500; line-height: 20px; vertical-align: top; border-bottom: 1px solid var(--border); }
+.cmp-tab tbody > tr > * { height: 49px; }
+.cmp-tab th:last-child:not(.cmp-ref), .cmp-tab td:last-child:not(.cmp-ref) { padding-right: 0; }
+.cmp-tab thead th { height: var(--ligne-moyen); padding-top: 0; padding-bottom: 0; font-size: 12px; line-height: 1.25; vertical-align: middle; white-space: normal; overflow-wrap: anywhere; }
+.cmp-tab th:first-child { position: sticky; left: 0; z-index: 1; width: 132px; padding-left: 0; padding-right: 0; text-align: left; font-weight: 400; background: var(--surface); }
+.cmp-tab .cmp-ref { background: var(--accent-light); }
+.cmp-tab thead .cmp-ref { color: var(--accent); border-radius: var(--r-touche) var(--r-touche) 0 0; }
+.cmp-pers { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; overflow-wrap: break-word; }
 .cmp-pers .ch-av { flex: none; }
-.cmp-tab tbody > tr > * { height: 32px; }
-.cmp-tab tbody > tr:first-child > * { height: 39px; padding-top: 7px; }
-.cmp-tab tbody > tr:last-child > * { height: 39px; padding-bottom: 7px; border-bottom: 1px solid var(--border); }
-.cmp-tab tbody > tr.cmp-somme > * { height: 43px; padding-top: 1px; border-top: 1px solid var(--border-strong); }
-.cmp-tab tbody > tr.cmp-somme > th { font-weight: 500; }
-.cmp-signe { display: inline-block; width: 15px; color: var(--text-muted); }
-.cmp-tab .charge-vir-dot, .cmp-tab .charge-prov-dot { width: 6px; height: 6px; margin-left: 6px; vertical-align: 1px; }
-.cmp-delta { font-size: 12px; margin-right: 8px; }
+.cmp-tab .charge-vir-dot, .cmp-tab .charge-prov-dot { width: 6px; height: 6px; margin-left: 5px; vertical-align: 1px; }
+.cmp-delta { display: block; font-size: 13px; line-height: 16px; }
 .cmp-delta.down { color: var(--danger-fonce); }
 .cmp-delta.up { color: var(--success-fonce); }
 .cmp-delta.neu { color: var(--text-muted); }
@@ -671,9 +660,12 @@ input[type="month"] {
 .cmp-rond .cmpd-exact, .cmp-serre .cmp-long { display: none; }
 .cmp-rond .cmpd-round, .cmp-serre .cmp-court { display: inline; }
 .cmp-rond .cmp-tab { font-size: 13px; }
+.cmp-rond .cmp-tab th:first-child { width: 112px; }
+.cmp-serre .cmp-tab { min-width: calc(92px + 58px * var(--n)); }
+.cmp-serre .cmp-tab th:first-child { width: 92px; }
+.cmp-serre .cmp-pers { gap: 6px; font-size: 13px; }
 @media (min-width: 641px) {
-  .cmp-face { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 44px; }
-  .cmp-choix { grid-column: 1 / -1; }
+  .cmp-tous--duo { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 44px; }
 }
 
 /* Mode de répartition : liste déroulante neutre pour tous les modes
