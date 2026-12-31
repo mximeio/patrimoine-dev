@@ -767,6 +767,8 @@ function ChargesModal({ ctx, onClose }) {
     setActiveId(id);
     allumerLigne(`sc-reg-${id}`);
   };
+  // L'ordre des scénarios est celui des onglets et de « Comparer ». La référence suit son scénario : elle est tenue par son id.
+  const deplacerScenario = (drop) => setData(d => ({ ...d, scenarios: performDrop(d.scenarios, drop.source, drop) }));
   // `true` si le scénario est supprimé. Le scénario affiché ne change que si c'est lui qu'on supprime.
   const deleteScenario = (sc) => {
     if (data.scenarios.length <= 1) return false;
@@ -904,6 +906,7 @@ function ChargesModal({ ctx, onClose }) {
                 sous: `${n} charge${n > 1 ? 's' : ''}${ref ? ' · scénario de référence' : ''}` };
             })}
             onModifier={setEditingScenario}
+            onDeplacer={deplacerScenario}
             libelleAjout="Nouveau scénario"
             onAjouter={() => setEditingScenario('new')}
           />
