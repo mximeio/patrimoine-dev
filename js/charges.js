@@ -584,7 +584,9 @@ function ecartScenario(val, ref, sens, bruit = 0) {
 // La comparaison des scénarios, dans sa propre fenêtre (« ⋯ › Comparer les scénarios ») : un tableau par personne, les scénarios en
 // COLONNES et les rubriques en lignes (31/12/2026, idée de l'utilisateur ; avant, les scénarios en lignes, puis un face à face).
 // Les colonnes suivent l'ordre rangé dans « Réglages » ; la référence garde sa place, sa colonne est teintée.
-// ⚠️ Les versements ne se déduisent pas de « Reste » : le compte joint et le livret paient des charges déjà comptées.
+// Trois blocs (31/12/2026) : le revenu · les charges, dont le compte joint et le livret · le reste, dont le PEA et le tampon. `dans` = une
+// part de la ligne du dessus, en retrait et sans trait entre les deux. ⚠️ Ne pas les remettre au même niveau : l'utilisateur les additionnait
+// sans retrouver le revenu, les charges payées en direct n'étant que dans « Charges ».
 // Les montants sont exacts tant qu'ils tiennent. On MESURE la place, on ne se fie pas à la largeur de l'écran : s'il en manque,
 // tout s'arrondit (`cmp-rond`), puis les tableaux s'empilent (`cmp-pile`), puis la colonne des libellés se resserre (`cmp-serre`) ; au-delà, le tableau défile sur le côté.
 function ComparaisonScenarios({ scenarios, baseScenario, people }) {
@@ -630,11 +632,11 @@ function ComparaisonScenarios({ scenarios, baseScenario, people }) {
   const lignes = [
     { cle: 'net', label: 'Revenu net', sens: 1 },
     { cle: 'charges', label: 'Charges', sens: -1 },
+    { cle: 'compteJoint', label: 'Compte joint', court: 'Cpt joint', sens: -1, point: 'charge-vir-dot', dans: true },
+    { cle: 'livret', label: 'Livret A', sens: -1, point: 'charge-prov-dot', dans: true },
     { cle: 'reste', label: 'Reste', sens: 1 },
-    { cle: 'compteJoint', label: 'Compte joint', court: 'Cpt joint', sens: -1, point: 'charge-vir-dot' },
-    { cle: 'livret', label: 'Livret A', sens: -1, point: 'charge-prov-dot' },
-    { cle: 'pea', label: 'PEA', sens: 1 },
-    { cle: 'tampon', label: 'Tampon', sens: 0, bruit: 5 },
+    { cle: 'pea', label: 'PEA', sens: 1, dans: true },
+    { cle: 'tampon', label: 'Tampon', sens: 0, bruit: 5, dans: true },
   ];
 
   return (
@@ -650,7 +652,7 @@ function ComparaisonScenarios({ scenarios, baseScenario, people }) {
             </thead>
             <tbody>
               {lignes.map(l => (
-                <tr key={l.cle}>
+                <tr key={l.cle} className={l.dans ? 'cmp-dans' : ''}>
                   <th scope="row" aria-label={l.label}>
                     {l.court ? <><span className="cmp-long">{l.label}</span><span className="cmp-court">{l.court}</span></> : l.label}
                     {l.point && <span className={l.point} />}
