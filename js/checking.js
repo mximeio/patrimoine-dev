@@ -699,7 +699,7 @@ function CheckingView({ ctx, onBack }) {
               {ctx.chargesMember && (
                 <button className="dropdown-item" onClick={() => setShowCharges(true)}>
                   <span style={{ color: COLORS.accent, display: 'inline-flex' }}><Icon name="receipt" size={14} /></span>
-                  Charges
+                  Répartition des charges
                 </button>
               )}
               <button className="dropdown-item" onClick={() => setShowReglages(true)}>
