@@ -665,7 +665,7 @@ input[type="month"] {
 .cmp-serre .cmp-tab th:first-child { width: 92px; }
 .cmp-serre .cmp-pers { gap: 6px; font-size: 13px; }
 @media (min-width: 641px) {
-  .cmp-tous--duo { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 44px; }
+  .cmp-tous--duo:not(.cmp-pile) { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 44px; }
 }
 
 /* Mode de répartition : liste déroulante neutre pour tous les modes

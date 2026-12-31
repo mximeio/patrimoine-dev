@@ -584,7 +584,7 @@ function ecartScenario(val, ref, sens) {
 // Les colonnes suivent l'ordre rangé dans « Réglages » ; la référence garde sa place, sa colonne est teintée.
 // ⚠️ Les versements ne se déduisent pas de « Reste » : le compte joint et le livret paient des charges déjà comptées.
 // Les montants sont exacts tant qu'ils tiennent. On MESURE la place, on ne se fie pas à la largeur de l'écran : s'il en manque,
-// tout s'arrondit (`cmp-rond`), puis la colonne des libellés se resserre (`cmp-serre`) ; au-delà, le tableau défile sur le côté.
+// tout s'arrondit (`cmp-rond`), puis les tableaux s'empilent (`cmp-pile`), puis la colonne des libellés se resserre (`cmp-serre`) ; au-delà, le tableau défile sur le côté.
 function ComparaisonScenarios({ scenarios, baseScenario, people }) {
   const racine = useRef(null);
   useLayoutEffect(() => {
@@ -592,8 +592,16 @@ function ComparaisonScenarios({ scenarios, baseScenario, people }) {
     if (!el) return undefined;
     const serre = (air) => [...el.querySelectorAll('.cmp-val')].some(v => v.getBoundingClientRect().width + air > v.parentNode.getBoundingClientRect().width);
     const caler = () => {
-      el.classList.remove('cmp-rond', 'cmp-serre');
-      if (serre(9)) el.classList.add('cmp-rond');
+      el.classList.remove('cmp-pile', 'cmp-rond', 'cmp-serre');
+      if (serre(9)) {
+        el.classList.add('cmp-rond');
+        // Côte à côte et trop étroit même arrondi : les tableaux passent l'un sous l'autre, et on remesure depuis les montants exacts.
+        if (serre(14)) {
+          el.classList.add('cmp-pile');
+          el.classList.remove('cmp-rond');
+          if (serre(9)) el.classList.add('cmp-rond');
+        }
+      }
       if (serre(7)) el.classList.add('cmp-serre');
     };
     caler();
