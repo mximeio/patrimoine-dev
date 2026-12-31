@@ -1784,7 +1784,6 @@ input[type="month"] {
 .section-accueil { margin-top: 22px; } /* 22 comme .section-block des rubriques (14/11/2026) : à 24, « Mes rubriques » tombait 2 px plus bas que les titres des autres vues */
 .section-tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; }
 .section-tete h2 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
-.section-aide { color: var(--text-muted); font-size: 13px; font-weight: 400; }
 /* La pile : chaque carte fait 159 px ; la suivante remonte de 94, donc on voit 65 px de chacune (le nom et le
    montant) et la dernière entière. Sur ordinateur, côte à côte. */
 .pile-rub { display: grid; --n: 4; } /* --n : le nombre de rubriques actives, reposé en ligne par la vue */

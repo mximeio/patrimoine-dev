@@ -209,9 +209,7 @@ function PortfoliosConsolidatedView({ ctx, onOpen, showCreate, setShowCreate, on
             <span className="section-icon invest"><Icon name="layers" size={14} /></span>
             Mes enveloppes
           </div>
-          {/* Le nombre d'enveloppes, comme « Actifs détenus » : le « + Nouvelle » des v1298-v1299 est parti dans « ⋯ › Réglages »
-              (harmonisation du 26/11/2026), au téléphone comme à l'ordinateur. */}
-          <span className="section-aide">{portfolios.length}</span>
+          {/* Le titre seul (31/12/2026, décision de l'utilisateur) : la liste se compte d'un coup d'œil. L'ajout est dans « ⋯ › Réglages ». */}
         </div>
         <div>
           {portfoliosParValeur.map((p, i) => (
@@ -492,7 +490,6 @@ function PortfolioDetailView({ ctx, portfolio, onBack }) {
             <span className="section-icon invest"><Icon name="list" size={14} /></span>
             Supports détenus
           </div>
-          <span className="section-aide">{stats.positions.length}</span>
         </div>
         <div>
           {sortByNumber(stats.positions, p => p.current).map(p => (
