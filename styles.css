@@ -652,8 +652,6 @@ input[type="month"] {
 .cmp-tab .cmp-titre th:first-child { font-weight: 600; }
 /* Le compte courant et ses deux parts : un seul bloc, sans trait entre les trois. */
 .cmp-tab tr:has(+ .cmp-dans) > * { border-bottom-color: transparent; }
-.cmp-tab tbody > .cmp-dans > * { height: 45px; padding-top: 1px; padding-bottom: 1px; font-size: 13px; color: var(--text-light); }
-.cmp-tab tbody > .cmp-dans:last-child > * { height: 36px; padding-bottom: 8px; }
 .cmp-tab .cmp-dans th:first-child { padding-left: 14px; }
 .cmp-tab .cmp-ref { background: var(--accent-light); }
 .cmp-tab thead .cmp-ref { color: var(--accent); border-radius: var(--r-touche) var(--r-touche) 0 0; }
@@ -671,6 +669,7 @@ input[type="month"] {
 .cmp-rond .cmp-tab th:first-child { width: 112px; }
 .cmp-serre .cmp-tab { min-width: calc(92px + 58px * var(--n)); }
 .cmp-serre .cmp-tab th:first-child { width: 92px; }
+.cmp-serre .cmp-tab .cmp-dans th:first-child { padding-left: 8px; }
 .cmp-serre .cmp-pers { gap: 6px; font-size: 13px; }
 @media (min-width: 641px) {
   .cmp-tous--duo:not(.cmp-pile) { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 44px; }
