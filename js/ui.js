@@ -100,7 +100,7 @@ function suivreZoneVisible(el, auChangement) {
   return () => { vv.removeEventListener('resize', caler); vv.removeEventListener('scroll', caler); };
 }
 
-function Modal({ title, onClose, children, size = 'md', noDirtyGuard = false, dirty, footer, icon, subtitle, tone, pleine = false, liste = false, vue }) {
+function Modal({ title, onClose, children, size = 'md', noDirtyGuard = false, dirty, footer, icon, subtitle, tone, pleine = false, liste = false, vue, actions = null }) {
   // Confirmation avant fermeture si le contenu a été modifié sans enregistrer.
   // dirtyRef passe à true au 1er input/change ; on ne confirme QUE si la modale
   // contient un <form> (les listes, la lecture seule « Toutes les opérations »,
@@ -464,6 +464,8 @@ function Modal({ title, onClose, children, size = 'md', noDirtyGuard = false, di
             <h3 className="modal-title">{title}</h3>
             {subtitle && <small className="modal-sous">{subtitle}</small>}
           </div>
+          {/* `actions` : un « ⋯ » à côté de la croix, réservé à une fenêtre qui se comporte comme une page (« Charges », 31/12/2026). */}
+          {actions && <div className="modal-actions">{actions}</div>}
           <button className="btn-icon modal-x" onClick={attemptClose} aria-label="Fermer">✕</button>
         </div>
         <div
