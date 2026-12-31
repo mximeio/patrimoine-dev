@@ -771,8 +771,8 @@ input[type="month"] {
 .ch-pers .ch-tampon-bas { color: var(--warning-fonce); font-weight: 500; }
 .ch-pers .ch-manque { color: var(--danger-fonce); font-weight: 500; }
 .ch-pers .ind-fen-cel small > span { width: 6px; height: 6px; margin-left: 5px; vertical-align: 1px; }
-@media (max-width: 400px) {
-  .ch-pers .ind-fen { grid-auto-flow: row; grid-template-columns: 1.25fr 1fr 1fr; } /* « Compte joint » entier, de 393 à 320 px */
+@media (max-width: 560px) {
+  .ch-pers .ind-fen { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } /* quatre cases : deux rangées de deux, « Compte courant » entier dès 320 px */
 }
 @media (max-width: 360px) {
   .ch-pers .ch-nom small { display: grid; } .ch-pers .ch-nom small i { display: none; } /* revenu, puis tampon dessous */
