@@ -593,8 +593,6 @@ input[type="month"] {
   font-size: 13px; color: var(--text-light); cursor: pointer;
   padding-bottom: 9px; white-space: nowrap;
 }
-/* % de comparaison sous le montant dans le tableau de comparaison */
-.cmp-pct { display: block; font-size: 12px; font-weight: 400; color: var(--text-muted); margin-top: 2px; }
 
 /* ===== Refonte Charges : onglets, en-tête, revenus, cartes, comparaison ===== */
 .charges-tabbar {
@@ -638,37 +636,44 @@ input[type="month"] {
 /* Symbole € atténué (cohérent avec .tx-currency de l'app) */
 .cur { color: var(--text-muted); font-weight: 500; }
 
-/* Tableau de comparaison (fin, regroupé par poste) */
-/* Comparatif (D1) : une carte par personne, scénarios en lignes, colonne
-   « Scénario » figée. Valeurs exactes par défaut ; arrondies en portrait
-   smartphone (bascule .cmpd-exact / .cmpd-round). Écart en % sous la valeur. */
-.cmp-d1 { display: flex; flex-direction: column; gap: 12px; }
-.cmpp { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-touche); overflow: hidden; }
-.cmpp-head { display: flex; align-items: center; gap: 9px; padding: 11px 14px 9px; }
-.cmpp-ava { width: 26px; height: 26px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; flex-shrink: 0; }
-.cmpp-name { font-size: 14px; font-weight: 600; }
-.cmpp-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.cmpp-tab { border-collapse: collapse; width: 100%; }
-.cmpp-tab th { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); text-align: right; padding: 9px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-.cmpp-tab td { font-size: 12px; text-align: right; padding: 11px 12px; vertical-align: top; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cmpp-tab td.cmpp-sc, .cmpp-tab th.cmpp-sc { position: sticky; left: 0; background: var(--surface); text-align: left; font-weight: 500; z-index: 2; min-width: 92px; box-shadow: 1px 0 0 var(--border); }
-.cmpp-tab tr.ref td { background: var(--accent-light); }
-.cmpp-tab tr.ref td.cmpp-sc { background: var(--accent-light); color: var(--accent); }
-.cmpp-tab td .v { display: block; font-weight: 500; color: var(--text); line-height: 1.2; }
-.cmp-delta { display: block; font-size: 12px; font-weight: 400; margin-top: 4px; }
+/* « Comparer les scénarios » : un face à face avec la référence (31/12/2026). Une personne = un tableau sur fond blanc, sans cadre :
+   le calcul, posé comme une addition, puis les versements. L'écart en % est à gauche de son montant.
+   Exact ou arrondi : décidé sur la place MESURÉE (`cmp-rond`, `cmp-serre`, posées par ComparaisonScenarios). */
+.cmp-face { display: grid; gap: 14px; }
+.cmp-choix { display: grid; gap: 8px; }
+.cmp-choix > span { font-size: 12px; color: var(--text-muted); }
+.cmp-choix .charges-tabbar { margin: 0; padding: 0; border: 0; min-width: 0; }
+.cmp-scroll { min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.cmp-tab { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cmp-tab th, .cmp-tab td { padding: 0 0 0 10px; text-align: right; white-space: nowrap; font-weight: 500; }
+.cmp-tab th:first-child { width: 100%; padding-left: 0; text-align: left; font-weight: 400; }
+.cmp-tab th:last-child, .cmp-tab td:last-child { padding-left: 18px; }
+.cmp-tab .cmp-ref { font-weight: 400; color: var(--text-muted); }
+/* Largeurs minimales : sans aucun écart, la colonne se resserrait, et les deux personnes ne s'alignaient plus. */
+.cmp-tab td.cmp-ref { min-width: 84px; } .cmp-tab td:last-child { min-width: 156px; }
+.cmp-rond .cmp-tab td.cmp-ref { min-width: 60px; } .cmp-rond .cmp-tab td:last-child { min-width: 112px; }
+.cmp-tab thead th { height: var(--ligne-moyen); font-size: 12px; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; border-bottom: 1px solid var(--border); }
+.cmp-tab thead .cmp-ref { font-weight: 500; color: var(--accent); }
+.cmp-pers { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; overflow-wrap: break-word; }
+.cmp-pers .ch-av { flex: none; }
+.cmp-tab tbody > tr > * { height: 32px; }
+.cmp-tab tbody > tr:first-child > * { height: 39px; padding-top: 7px; }
+.cmp-tab tbody > tr:last-child > * { height: 39px; padding-bottom: 7px; border-bottom: 1px solid var(--border); }
+.cmp-tab tbody > tr.cmp-somme > * { height: 43px; padding-top: 1px; border-top: 1px solid var(--border-strong); }
+.cmp-tab tbody > tr.cmp-somme > th { font-weight: 500; }
+.cmp-signe { display: inline-block; width: 15px; color: var(--text-muted); }
+.cmp-tab .charge-vir-dot, .cmp-tab .charge-prov-dot { width: 6px; height: 6px; margin-left: 6px; vertical-align: 1px; }
+.cmp-delta { font-size: 12px; margin-right: 8px; }
 .cmp-delta.down { color: var(--danger-fonce); }
 .cmp-delta.up { color: var(--success-fonce); }
 .cmp-delta.neu { color: var(--text-muted); }
-.cmp-star { color: var(--accent); }
-/* arrondi (portrait smartphone) vs exact (paysage + desktop) */
-.cmpd-round { display: none; }
-@media (max-width: 640px) and (orientation: portrait) {
-  .cmpp-tab th, .cmpp-tab td { padding: 9px 9px; }
-  .cmpp-tab td { font-size: 12px; }            /* valeurs (pas les en-têtes) */
-  .cmpp-tab td.cmpp-sc, .cmpp-tab th.cmpp-sc { min-width: 74px; }
-  .cmp-delta { font-size: 12px; }
-  .cmpd-exact { display: none; }
-  .cmpd-round { display: inline; }
+.cmpd-round, .cmp-court { display: none; }
+.cmp-rond .cmpd-exact, .cmp-serre .cmp-long { display: none; }
+.cmp-rond .cmpd-round, .cmp-serre .cmp-court { display: inline; }
+.cmp-rond .cmp-tab { font-size: 13px; }
+@media (min-width: 641px) {
+  .cmp-face { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 44px; }
+  .cmp-choix { grid-column: 1 / -1; }
 }
 
 /* Mode de répartition : liste déroulante neutre pour tous les modes
@@ -783,20 +788,6 @@ input[type="month"] {
   .ch-pers .ind-fen { gap: 6px; }
   .ch-pers .ind-fen-cel small > span { margin-left: 3px; width: 5px; height: 5px; }
 }
-/* Comparaison : la première colonne est figée et porte un fond PLEIN, sinon les montants passent dessous au défilement. */
-.ch-carte.cmpp { border-width: 0 0 1px; border-radius: 0; background: none; }
-.ch-carte.cmpp .cmpp-tab th { font-size: 12px; font-weight: 500; text-transform: none; letter-spacing: 0; padding: 6px 8px; }
-.ch-carte.cmpp .cmpp-tab td { font-size: 13px; padding: 9px 8px; }
-@media (max-width: 400px) { .ch-carte.cmpp .cmpp-tab th, .ch-carte.cmpp .cmpp-tab td { padding-left: 5px; padding-right: 5px; } } /* « Comparer » : cinq colonnes sans défiler à 393 px */
-.cmp-court { display: none; }
-.cmp-serre .cmp-long { display: none; } .cmp-serre .cmp-court { display: inline; } /* « Cpt joint » quand la place manque : posée après mesure (ComparaisonScenarios) */
-.ch-carte.cmpp .cmpp-tab td.cmpp-sc, .ch-carte.cmpp .cmpp-tab th.cmpp-sc { background: var(--surface); padding-left: 0; box-shadow: none; }
-.ch-carte.cmpp .cmpp-tab th:last-child, .ch-carte.cmpp .cmpp-tab td:last-child { padding-right: 0; }
-.cmp-serre .cmpp-tab td.cmpp-sc, .cmp-serre .cmpp-tab th.cmpp-sc { min-width: 52px; }
-.cmp-serre .cmpp-tab td.cmpp-sc { white-space: normal; } /* encore trop juste : le nom passe à la ligne plutôt que de cacher un montant */
-.ch-carte.cmpp .cmpp-tab tr.ref td, .ch-carte.cmpp .cmpp-tab tr.ref td.cmpp-sc { background: var(--surface); }
-.ch-carte.cmpp .cmpp-tab tr.ref td.cmpp-sc { color: var(--accent); }
-.ch-carte.cmpp .cmpp-tab tbody tr td { border-top: 1px solid var(--border); }
 .charge-badge { width: 24px; height: 24px; font-size: 11px; }
 
 /* Formulaire "Charge" : segmented control + ligne mensuel */

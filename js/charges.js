@@ -533,7 +533,7 @@ function RevenuForm({ personne, scenario, valeur, tampon, onClose, onSubmit }) {
 // aura 2 ou 3). Les noms sont les siens, donc de longueur libre : quand ils ne tiennent pas, la ligne glisse sur le côté, un
 // fondu dit de quel côté il en reste, et l'onglet choisi est amené au milieu.
 // ⚠️ `scrollTo` sur la ligne, jamais `scrollIntoView` : il ferait aussi défiler la fenêtre.
-function OngletsScenarios({ scenarios, baseId, actifId, onChoisir }) {
+function OngletsScenarios({ scenarios, baseId, actifId, onChoisir, label = 'Scénario affiché' }) {
   const ligne = useRef(null);
   const noms = scenarios.map(s => s.name).join('|');
   const marquer = () => {
@@ -558,7 +558,7 @@ function OngletsScenarios({ scenarios, baseId, actifId, onChoisir }) {
     return () => { vivant = false; window.removeEventListener('resize', caler); };
   }, [noms, baseId, actifId]);
   return (
-    <div className="cp-seg ch-scenarios" role="group" aria-label="Scénario affiché" ref={ligne} onScroll={marquer}>
+    <div className="cp-seg ch-scenarios" role="group" aria-label={label} ref={ligne} onScroll={marquer}>
       {scenarios.map(s => (
         <button key={s.id} type="button" className={`cp-seg-item${s.id === actifId ? ' cp-seg-item--actif' : ''}`} aria-pressed={s.id === actifId}
           onClick={() => onChoisir(s.id)}>{s.name || '(sans nom)'}{s.id === baseId ? '\u00a0★' : ''}</button>
@@ -567,99 +567,100 @@ function OngletsScenarios({ scenarios, baseId, actifId, onChoisir }) {
   );
 }
 
-// La comparaison des scénarios, dans sa propre fenêtre depuis le 31/12/2026 (« ⋯ › Comparer les scénarios ») : un tableau par
-// personne, scénarios en lignes.
-// « Compte joint » s'abrège en « Cpt joint » quand la PLACE manque (demande de l'utilisateur), pas sous une largeur d'écran : un
-// nom de scénario long déborde aussi sur un grand téléphone. On mesure avec le libellé entier, et les deux personnes s'abrègent
-// ensemble. S'il manque encore de la place, les noms passent à la ligne, puis le tableau défile sur le côté.
-function ComparaisonScenarios({ scenarios, baseScenario, people }) {
+// L'écart d'un scénario à la référence, en %. `null` = identique, on n'affiche rien (choix de l'utilisateur, 31/12/2026).
+// `sens` : 1 si une hausse est une bonne nouvelle (revenu, reste, PEA), -1 si c'est une dépense (charges, compte joint, livret).
+// ⚠️ Divisé par la VALEUR ABSOLUE de la référence : un reste qui passe de -100 à 100 est une hausse, pas « -200 % » en rouge.
+function ecartScenario(val, ref, sens) {
+  const d = r2((val || 0) - (ref || 0));
+  if (!d) return null;
+  if (!ref) return { pct: null, ton: 'neu' };
+  const pct = d / Math.abs(ref) * 100;
+  if (Math.abs(pct) < 0.05) return null;
+  return { pct, ton: (d > 0) === (sens > 0) ? 'up' : 'down' };
+}
+
+// La comparaison des scénarios, dans sa propre fenêtre (« ⋯ › Comparer les scénarios ») : un FACE À FACE avec la référence depuis
+// le 31/12/2026 (maquette choisie par l'utilisateur ; avant, un tableau par personne avec tous les scénarios en lignes).
+// Par personne, deux blocs : le CALCUL (revenu − charges = il reste), puis les VERSEMENTS, dans l'ordre de la synthèse.
+// ⚠️ Les versements ne se déduisent pas de « Il reste » : le compte joint et le livret paient des charges déjà comptées.
+// Les montants sont exacts tant qu'ils tiennent. On MESURE la place, on ne se fie pas à la largeur de l'écran : s'il en manque,
+// tout s'arrondit (`cmp-rond`), puis « Compte joint » s'abrège (`cmp-serre`), puis le tableau défile sur le côté.
+function ComparaisonScenarios({ scenarios, baseScenario, people, actifId }) {
   const racine = useRef(null);
-  const noms = scenarios.map(s => s.name).join('|');
+  const autres = scenarios.filter(s => s.id !== baseScenario.id);
+  const [choisi, setChoisi] = useState(actifId);
+  const face = autres.find(s => s.id === choisi) || autres[0];
   useLayoutEffect(() => {
     const el = racine.current;
     if (!el) return undefined;
+    const deborde = () => [...el.querySelectorAll('.cmp-scroll')].some(x => x.scrollWidth > x.clientWidth);
     const caler = () => {
-      el.classList.remove('cmp-serre');
-      const deborde = [...el.querySelectorAll('.cmpp-scroll')].some(x => x.scrollWidth > x.clientWidth);
-      el.classList.toggle('cmp-serre', deborde);
+      el.classList.remove('cmp-rond', 'cmp-serre');
+      if (deborde()) el.classList.add('cmp-rond');
+      if (deborde()) el.classList.add('cmp-serre');
     };
     caler();
     window.addEventListener('resize', caler);
     let vivant = true;
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (vivant) caler(); });
     return () => { vivant = false; window.removeEventListener('resize', caler); };
-  }, [noms]);
-  const scMetrics = (s) => {
-    const ss = scenarioSummary(s, people);
-    const netTotal = people.reduce((t, p) => t + (ss.nets[p.id] || 0), 0);
-    const chargesTotal = (s.charges || []).reduce((t, c) => t + chargeTotalOf(c), 0);
-    return { ss, netTotal, chargesTotal };
+  }, [scenarios, baseScenario, people, face]);
+  if (!face) return null;
+
+  const chiffres = (s) => {
+    const sum = scenarioSummary(s, people);
+    return Object.fromEntries(people.map(p => [p.id, {
+      net: sum.nets[p.id], charges: sum.aPayer[p.id], reste: sum.restant[p.id],
+      ...syntheseDe(sum, p.id, tamponMinDe(s.incomes?.[p.id])),
+    }]));
   };
-  const cmpList = scenarios.map(s => ({ s, m: scMetrics(s) }));
-  const baseM = (cmpList.find(x => x.s.id === baseScenario.id) || cmpList[0]).m;
-  // dir : 'more-good' (plus = favorable), 'more-bad' (plus = défavorable), 'neutral'
-  // Valeur en double rendu : exact (paysage/desktop) + arrondi (portrait mobile),
-  // bascule via media-query CSS (.cmpd-exact / .cmpd-round).
-  const cmpEur = (n) => (
-    <span className="v">
-      <span className="cmpd-exact">{fmt(n)} <span className="cur">€</span></span>
-      <span className="cmpd-round">{fmtNoDec(n)} <span className="cur">€</span></span>
-    </span>
-  );
-  const cmpDelta = (val, baseVal, dir) => {
-    if (val == null || baseVal == null || baseVal === 0) return <span className="cmp-delta neu">—</span>;
-    const d = (val - baseVal) / baseVal;
-    if (Math.abs(d) < 0.0005) return <span className="cmp-delta neu">=</span>;
-    const cls = dir === 'neutral' ? 'neu' : (((d > 0) === (dir === 'more-good')) ? 'up' : 'down');
-    return (
-      <span className={`cmp-delta ${cls}`}>
-        <span className="cmpd-exact">{fmtPct(d * 100)}</span>
-        <span className="cmpd-round">{fmtPct(d * 100, { dec: 0 })}</span>
-      </span>
-    );
-  };
-  // Postes comparés (colonnes du tableau D1).
-  const cmpRows = [
-    { label: 'Revenu net', key: 'nets', dir: 'more-good' },
-    { label: 'Charges', key: 'aPayer', dir: 'more-bad' },
-    { label: 'Il reste', key: 'restant', dir: 'more-good' },
-    { label: 'Compte joint', court: 'Cpt joint', key: 'virement', dir: 'neutral' },
+  const ref = chiffres(baseScenario), autre = chiffres(face);
+  // Les deux écritures sont rendues, le CSS montre la bonne selon la place mesurée.
+  const deux = (exact, rond) => <><span className="cmpd-exact">{exact}</span><span className="cmpd-round">{rond}</span></>;
+  const montant = (n) => <>{deux(fmt(n), fmtNoDec(n))} <span className="cur">€</span></>;
+  const ecart = (e) => e && <span className={`cmp-delta ${e.ton}`}>{e.pct == null ? '—' : deux(fmtPct(e.pct), fmtPct(e.pct, { dec: 0 }))}</span>;
+  const blocs = [
+    [{ cle: 'net', label: 'Revenu net', sens: 1, signe: '' }, { cle: 'charges', label: 'Charges', sens: -1, signe: '−' }, { cle: 'reste', label: 'Il reste', sens: 1, signe: '=', somme: true }],
+    [{ cle: 'compteJoint', label: 'Compte joint', court: 'Cpt joint', sens: -1, point: 'charge-vir-dot' }, { cle: 'livret', label: 'Livret A', sens: -1, point: 'charge-prov-dot' }, { cle: 'pea', label: 'PEA', sens: 1 }],
   ];
+  const nom = (s) => s.name || '(sans nom)';
 
   return (
-    <div className="cmp-d1" ref={racine}>
+    <div className="cmp-face" ref={racine}>
+      {autres.length > 1 && (
+        <div className="cmp-choix">
+          <span>{nom(baseScenario)}{'\u00a0'}★ face à</span>
+          <div className="charges-tabbar">
+            <OngletsScenarios scenarios={autres} baseId={baseScenario.id} actifId={face.id} onChoisir={setChoisi} label="Scénario à comparer" />
+          </div>
+        </div>
+      )}
       {people.map((p, i) => (
-        <div key={p.id} className="ch-carte cmpp">
-          <div className="ch-carte-tete">
-            <span className="ch-av ch-av--petit" style={{ background: personLightAt(i), color: personTextAt(i) }}>{initials(p.label)}</span>
-            <b>{p.label}</b>
-          </div>
-          <div className="cmpp-scroll">
-            <table className="cmpp-tab">
-              <thead>
-                <tr>
-                  <th className="cmpp-sc">Scénario</th>
-                  {cmpRows.map(r => <th key={r.key} title={r.label} aria-label={r.label}>{r.court ? <><span className="cmp-long">{r.label}</span><span className="cmp-court">{r.court}</span></> : r.label}</th>)}
-                </tr>
-              </thead>
-              <tbody>
-                {cmpList.map(({ s, m }) => {
-                  const isBase = s.id === baseScenario.id;
-                  return (
-                    <tr key={s.id} className={isBase ? 'ref' : ''}>
-                      <td className="cmpp-sc">{s.name || '(sans nom)'}{isBase && <span className="cmp-star">{'\u00a0'}★</span>}</td>
-                      {cmpRows.map(r => (
-                        <td key={r.key} className="num">
-                          {cmpEur(m.ss[r.key][p.id])}
-                          {!isBase && cmpDelta(m.ss[r.key][p.id], baseM.ss[r.key][p.id], r.dir)}
-                        </td>
-                      ))}
-                    </tr>
-                  );
-                })}
+        <div key={p.id} className="cmp-scroll">
+          <table className="cmp-tab">
+            <thead>
+              <tr>
+                <th scope="col"><span className="cmp-pers"><span className="ch-av ch-av--petit" style={{ background: personLightAt(i), color: personTextAt(i) }}>{initials(p.label)}</span><span>{p.label}</span></span></th>
+                <th scope="col" className="cmp-ref">{nom(baseScenario)}{'\u00a0'}★</th>
+                <th scope="col">{nom(face)}</th>
+              </tr>
+            </thead>
+            {blocs.map((lignes, b) => (
+              <tbody key={b}>
+                {lignes.map(l => (
+                  <tr key={l.cle} className={l.somme ? 'cmp-somme' : ''}>
+                    <th scope="row" aria-label={l.label}>
+                      {l.signe != null && <span className="cmp-signe">{l.signe}</span>}
+                      {l.court ? <><span className="cmp-long">{l.label}</span><span className="cmp-court">{l.court}</span></> : l.label}
+                      {l.point && <span className={l.point} />}
+                    </th>
+                    <td className="num cmp-ref">{montant(ref[p.id][l.cle])}</td>
+                    <td className="num">{ecart(ecartScenario(autre[p.id][l.cle], ref[p.id][l.cle], l.sens))}{montant(autre[p.id][l.cle])}</td>
+                  </tr>
+                ))}
               </tbody>
-            </table>
-          </div>
+            ))}
+          </table>
         </div>
       ))}
     </div>
@@ -891,7 +892,7 @@ function ChargesModal({ ctx, onClose }) {
 
       {fenetre === 'comparer' && (
         <Modal liste title="Comparer les scénarios" icon="receipt" subtitle="Charges" size="xl" onClose={() => setFenetre(null)}>
-          <ComparaisonScenarios scenarios={data.scenarios} baseScenario={baseScenario} people={people} />
+          <ComparaisonScenarios scenarios={data.scenarios} baseScenario={baseScenario} people={people} actifId={active.id} />
         </Modal>
       )}
 
