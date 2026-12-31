@@ -529,6 +529,44 @@ function RevenuForm({ personne, scenario, valeur, tampon, onClose, onSubmit }) {
   );
 }
 
+// Le scénario affiché : des onglets, au style des étapes de « Calculer un versement » (31/12/2026, choix de l'utilisateur, qui en
+// aura 2 ou 3). Les noms sont les siens, donc de longueur libre : quand ils ne tiennent pas, la ligne glisse sur le côté, un
+// fondu dit de quel côté il en reste, et l'onglet choisi est amené au milieu.
+// ⚠️ `scrollTo` sur la ligne, jamais `scrollIntoView` : il ferait aussi défiler la fenêtre.
+function OngletsScenarios({ scenarios, baseId, actifId, onChoisir }) {
+  const ligne = useRef(null);
+  const noms = scenarios.map(s => s.name).join('|');
+  const marquer = () => {
+    const el = ligne.current;
+    if (!el) return;
+    el.classList.toggle('reste-g', el.scrollLeft > 1);
+    el.classList.toggle('reste-d', el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+  };
+  useLayoutEffect(() => {
+    const caler = () => {
+      const el = ligne.current;
+      const actif = el && el.querySelector('.cp-seg-item--actif');
+      if (!actif) return;
+      const e = el.getBoundingClientRect(), a = actif.getBoundingClientRect();
+      el.scrollLeft += (a.left + a.width / 2) - (e.left + e.width / 2);
+      marquer();
+    };
+    caler();
+    window.addEventListener('resize', caler);
+    let vivant = true;
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (vivant) caler(); });
+    return () => { vivant = false; window.removeEventListener('resize', caler); };
+  }, [noms, baseId, actifId]);
+  return (
+    <div className="cp-seg ch-scenarios" role="group" aria-label="Scénario affiché" ref={ligne} onScroll={marquer}>
+      {scenarios.map(s => (
+        <button key={s.id} type="button" className={`cp-seg-item${s.id === actifId ? ' cp-seg-item--actif' : ''}`} aria-pressed={s.id === actifId}
+          onClick={() => onChoisir(s.id)}>{s.name || '(sans nom)'}{s.id === baseId ? '\u00a0★' : ''}</button>
+      ))}
+    </div>
+  );
+}
+
 // La comparaison des scénarios, dans sa propre fenêtre depuis le 31/12/2026 (« ⋯ › Comparer les scénarios ») : un tableau par
 // personne, scénarios en lignes.
 // « Compte joint » s'abrège en « Cpt joint » quand la PLACE manque (demande de l'utilisateur), pas sous une largeur d'écran : un
@@ -770,16 +808,14 @@ function ChargesModal({ ctx, onClose }) {
           </button>
         </Dropdown>
       }>
-      {/* LE HAUT DE LA FENÊTRE (31/12/2026, maquette choisie par l'utilisateur) : une liste déroulante du système pour le scénario
-          affiché, et le « ⋯ » de l'en-tête pour le reste. Avant : onglets, « + », « Comparer » et « ⋯ » sur une seule ligne, trop
-          serrée au téléphone. */}
-      <div className="charges-tabbar">
-        <select className="input ch-scenario" aria-label="Scénario affiché" value={active.id} onChange={(e) => setActiveId(e.target.value)}>
-          {data.scenarios.map(s => (
-            <option key={s.id} value={s.id}>{s.name || '(sans nom)'}{s.id === baseScenario.id ? ' ★' : ''}</option>
-          ))}
-        </select>
-      </div>
+      {/* LE HAUT DE LA FENÊTRE (31/12/2026, maquette choisie par l'utilisateur) : les onglets des scénarios seuls sur leur ligne, et
+          le « ⋯ » de l'en-tête pour le reste. Avant : onglets, « + », « Comparer » et « ⋯ » ensemble, trop serrés au téléphone ; la
+          liste déroulante de la v1406 n'a pas plu. Un seul scénario : rien à choisir, pas de ligne. */}
+      {data.scenarios.length > 1 && (
+        <div className="charges-tabbar">
+          <OngletsScenarios scenarios={data.scenarios} baseId={baseScenario.id} actifId={active.id} onChoisir={setActiveId} />
+        </div>
+      )}
 
       {/* SYNTHÈSE EN TÊTE (31/12/2026, choix de l'utilisateur sur maquette) : un bloc par personne — son revenu et son tampon
           en gris, le crayon qui les modifie, puis les trois DESTINATIONS du mois. Elle remplace la section « Revenus nets »,

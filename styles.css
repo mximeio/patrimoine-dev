@@ -601,9 +601,21 @@ input[type="month"] {
   display: flex; align-items: center; gap: 8px;
   margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
 }
-/* Le scénario affiché : la liste déroulante du système, comme le choix d'un support, à la hauteur d'un doigt. */
-.charges-tabbar .ch-scenario { height: 44px; padding: 0 10px; font-weight: 600; text-overflow: ellipsis; }
-@media (min-width: 641px) { .charges-tabbar .ch-scenario { width: 360px; } }
+/* Les onglets des scénarios : le rail `.cp-seg`, à la hauteur d'un doigt (44, onglets de 38) et qui glisse si les noms ne tiennent
+   pas. Sélecteurs à deux classes : le bloc `.cp-seg` et sa version téléphone sont plus bas dans le fichier. */
+.charges-tabbar .ch-scenarios { max-width: 100%; box-sizing: border-box; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; --fg: 0px; --fd: 0px; }
+.charges-tabbar .ch-scenarios::-webkit-scrollbar { display: none; }
+.charges-tabbar .ch-scenarios .cp-seg-item { flex: 0 0 auto; min-height: 38px; padding: 0 14px; white-space: nowrap; font-family: inherit; }
+.charges-tabbar .ch-scenarios.reste-g { --fg: 28px; }
+.charges-tabbar .ch-scenarios.reste-d { --fd: 28px; }
+.charges-tabbar .ch-scenarios.reste-g, .charges-tabbar .ch-scenarios.reste-d {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fg), #000 calc(100% - var(--fd)), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 var(--fg), #000 calc(100% - var(--fd)), transparent);
+}
+@media (max-width: 640px) {
+  .charges-tabbar .ch-scenarios { display: flex; width: 100%; }
+  .charges-tabbar .ch-scenarios .cp-seg-item { flex: 1 0 auto; padding: 0 12px; }
+}
 
 /* Zone scénario : ligne compacte (nom + référence + corbeille) */
 .charges-scenario-head {
