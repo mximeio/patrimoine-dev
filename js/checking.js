@@ -696,16 +696,18 @@ function CheckingView({ ctx, onBack }) {
                 <span style={{ color: COLORS.accent, display: 'inline-flex' }}><Icon name="arrowLeftRight" size={14} /></span>
                 Opérations récurrentes
               </button>
-              {ctx.chargesMember && (
-                <button className="dropdown-item" onClick={() => setShowCharges(true)}>
-                  <span style={{ color: COLORS.accent, display: 'inline-flex' }}><Icon name="receipt" size={14} /></span>
-                  Répartition des charges
-                </button>
-              )}
               <button className="dropdown-item" onClick={() => setShowReglages(true)}>
                 <span style={{ color: COLORS.accent, display: 'inline-flex' }}><Icon name="settings" size={14} /></span>
                 Réglages
               </button>
+              {/* Trois groupes, un par portée (31/12/2026, demande de l'utilisateur) : ce compte · les charges, partagées à deux · le mois. */}
+              {ctx.chargesMember && <>
+                <div className="dropdown-separator" />
+                <button className="dropdown-item" onClick={() => setShowCharges(true)}>
+                  <span style={{ color: COLORS.accent, display: 'inline-flex' }}><Icon name="receipt" size={14} /></span>
+                  Répartition des charges
+                </button>
+              </>}
               <div className="dropdown-separator" />
               <button className="dropdown-item" onClick={frozen ? unfreezeMonth : freezeMonth}>
                 <span style={{ color: COLORS.accent, display: 'inline-flex' }}><Icon name={frozen ? 'unlock' : 'lock'} size={14} /></span>
