@@ -765,17 +765,15 @@ input[type="month"] {
 .ch-pers + .ch-pers { margin-top: 4px; }
 .ch-pers > .ch-carte-tete { gap: 12px; min-height: var(--ligne-moyen); }
 .ch-pers .ch-nom { flex: 1 1 0; }
-.ch-pers .ch-nom small { font-variant-numeric: tabular-nums; white-space: normal; } /* jamais coupée : le tampon passe dessous s'il manque de place */
-.ch-pers .ch-nom small > span { white-space: nowrap; }
-.ch-pers .ch-nom small i { font-style: normal; }
-.ch-pers .ch-tampon-bas { color: var(--warning-fonce); font-weight: 500; }
-.ch-pers .ch-manque { color: var(--danger-fonce); font-weight: 500; }
+.ch-pers .ch-nom small { font-variant-numeric: tabular-nums; }
+.ch-pers .ind-fen-cel i { font-size: 12px; font-style: normal; font-weight: 500; } /* tampon pas atteint : « 195.34 € sur 300 € » */
+.ch-pers .ch-tampon-bas { color: var(--warning-fonce); }
+.ch-pers .ch-manque { color: var(--danger-fonce); }
 .ch-pers .ind-fen-cel small > span { width: 6px; height: 6px; margin-left: 5px; vertical-align: 1px; }
 @media (max-width: 560px) {
-  .ch-pers .ind-fen { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } /* quatre cases : deux rangées de deux, « Compte courant » entier dès 320 px */
+  .ch-pers .ind-fen { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } /* quatre cases : deux rangées de deux */
 }
 @media (max-width: 360px) {
-  .ch-pers .ch-nom small { display: grid; } .ch-pers .ch-nom small i { display: none; } /* revenu, puis tampon dessous */
   .ch-pers > .ch-carte-tete { padding-bottom: 4px; }
   .ch-pers .ind-fen { gap: 6px; }
   .ch-pers .ind-fen-cel small > span { margin-left: 3px; width: 5px; height: 5px; }

@@ -114,15 +114,12 @@ const tamponMinDe = (income) => {
 //  - Le DÉPASSEMENT (arrondi − exact) est retiré du reste avant le partage PEA / tampon : chaque euro n'apparaît qu'une fois.
 //  - PEA : arrondi au 5 INFÉRIEUR (v527), jamais négatif, pour garder au moins `tamponMin`.
 //  - `tampon` négatif = il manque de l'argent pour couvrir le mois.
-//  - `courant` : ce qui reste sur le compte courant après les virements = le tampon + les charges payées en direct (ni compte joint,
-//    ni Livret A). ⚠️ Ce n'est PAS le tampon. compteJoint + livret + pea + courant = le revenu net, au centime.
 function syntheseDe(sum, personId, tamponMin) {
   const exact = sum.provision[personId] || 0;
   const livret = Math.ceil(exact / 5) * 5;
   const alloue = r2((sum.restant[personId] || 0) - r2(livret - exact));
   const pea = Math.max(0, Math.floor(r2(alloue - tamponMin) / 5) * 5);
-  const compteJoint = sum.virement[personId] || 0;
-  return { compteJoint, livret, pea, tampon: r2(alloue - pea), courant: r2((sum.nets[personId] || 0) - compteJoint - livret - pea) };
+  return { compteJoint: sum.virement[personId] || 0, livret, pea, tampon: r2(alloue - pea) };
 }
 
 // Les revenus tels qu'ils partent en base : des nombres, « vide → 0 » — SAUF le tampon, où vide veut dire « 300 € par
@@ -572,11 +569,12 @@ function OngletsScenarios({ scenarios, baseId, actifId, onChoisir }) {
 
 // L'écart d'un scénario à la référence, en %. `null` = identique, on n'affiche rien (choix de l'utilisateur, 31/12/2026).
 // `sens` : 1 si une hausse est une bonne nouvelle (revenu, reste, PEA), -1 si c'est une dépense (charges, compte joint, livret),
-// 0 si ni l'un ni l'autre (compte courant) : l'écart reste gris.
+// 0 si ni l'un ni l'autre (tampon) : l'écart reste gris. `bruit` : en dessous, l'écart ne dit rien. Le PEA est arrondi aux 5 €
+// inférieurs, donc deux tampons réglés pareil diffèrent de 0 à 5 € sans que rien n'ait changé.
 // ⚠️ Divisé par la VALEUR ABSOLUE de la référence : un reste qui passe de -100 à 100 est une hausse, pas « -200 % » en rouge.
-function ecartScenario(val, ref, sens) {
+function ecartScenario(val, ref, sens, bruit = 0) {
   const d = r2((val || 0) - (ref || 0));
-  if (!d) return null;
+  if (!d || Math.abs(d) < bruit) return null;
   if (!ref) return { pct: null, ton: 'neu' };
   const pct = d / Math.abs(ref) * 100;
   if (Math.abs(pct) < 0.05) return null;
@@ -636,7 +634,7 @@ function ComparaisonScenarios({ scenarios, baseScenario, people }) {
     { cle: 'compteJoint', label: 'Compte joint', court: 'Cpt joint', sens: -1, point: 'charge-vir-dot' },
     { cle: 'livret', label: 'Livret A', sens: -1, point: 'charge-prov-dot' },
     { cle: 'pea', label: 'PEA', sens: 1 },
-    { cle: 'courant', label: 'Compte courant', court: 'Cpt courant', sens: 0 },
+    { cle: 'tampon', label: 'Tampon', sens: 0, bruit: 5 },
   ];
 
   return (
@@ -662,7 +660,7 @@ function ComparaisonScenarios({ scenarios, baseScenario, people }) {
                     return (
                       <td key={c.s.id} className={c.ref ? 'num cmp-ref' : 'num'}>
                         <span className="cmp-val">{deux(fmt(n), fmtNoDec(n))} <span className="cur">€</span></span>
-                        {!c.ref && ecart(ecartScenario(n, base.de[p.id][l.cle], l.sens))}
+                        {!c.ref && ecart(ecartScenario(n, base.de[p.id][l.cle], l.sens, l.bruit))}
                       </td>
                     );
                   })}
@@ -833,24 +831,17 @@ function ChargesModal({ ctx, onClose }) {
           en gris, le crayon qui les modifie, puis les trois DESTINATIONS du mois. Elle remplace la section « Revenus nets »,
           les lignes de la synthèse et la légende des points (chaque point est posé sur sa case). « Il reste » n'y est plus :
           c'était le PEA + le tampon, à l'arrondi du livret près ; la vue « Comparer » le donne toujours. */}
-      <h3 className="settings-group-title">Synthèse<AideChamp>Où va l'argent chaque mois. Le Livret A met de côté les charges annuelles, arrondi aux 5 € supérieurs. Le PEA reçoit le reste, arrondi aux 5 € inférieurs, une fois le tampon gardé. Le compte courant garde de quoi payer tes autres charges, plus le tampon.</AideChamp></h3>
+      <h3 className="settings-group-title">Synthèse<AideChamp>Où va l'argent chaque mois. Le Livret A met de côté les charges annuelles, arrondi aux 5 € supérieurs. Le PEA reçoit le reste, arrondi aux 5 € inférieurs, une fois le tampon gardé. Le tampon est ce qu'il reste sur ton compte courant une fois toutes tes charges payées.</AideChamp></h3>
       {people.map((p, i) => {
         const tamponMin = tamponMinDe(active.incomes?.[p.id]);
-        const { compteJoint, livret, pea, tampon, courant } = syntheseDe(sum, p.id, tamponMin);
+        const { compteJoint, livret, pea, tampon } = syntheseDe(sum, p.id, tamponMin);
         return (
           <div key={p.id} className="ch-carte ch-pers">
             <div className="ch-carte-tete" data-locate={`rev-${p.id}`}>
               <span className="ch-av" style={{ background: personLightAt(i), color: personTextAt(i) }}>{initials(p.label)}</span>
               <span className="ch-nom">
                 <b>{p.label}</b>
-                <small>
-                  <span>Revenu {eurCourt(sum.nets[p.id])}</span><i> · </i>
-                  {tampon < 0
-                    ? <span className="ch-manque">il manque {eur(-tampon)}</span>
-                    : tampon < tamponMin
-                      ? <span className="ch-tampon-bas">tampon {eur(tampon)} sur {eurCourt(tamponMin)}</span>
-                      : <span>tampon {eur(tampon)}</span>}
-                </small>
+                <small>Revenu {eurCourt(sum.nets[p.id])}</small>
               </span>
               <button className="tx-edit" onClick={() => setEditingRevenu(p.id)} title="Modifier le revenu et le tampon" aria-label={`Modifier le revenu et le tampon de ${p.label}`}><Icon name="pencil" size={13} /></button>
             </div>
@@ -858,7 +849,9 @@ function ChargesModal({ ctx, onClose }) {
               { label: <>Compte joint<span className="charge-vir-dot" /></>, value: eur(compteJoint) },
               { label: <>Livret A<span className="charge-prov-dot" /></>, value: eurCourt(livret) },
               { label: 'PEA', value: eurCourt(pea) },
-              { label: 'Compte courant', value: eur(courant) },
+              tampon < 0
+                ? { label: 'Tampon', value: <>il manque {eur(-tampon)}</>, classe: 'ch-manque' }
+                : { label: 'Tampon', value: <>{eur(tampon)}{tampon < tamponMin && <i> sur {eurCourt(tamponMin)}</i>}</>, classe: tampon < tamponMin ? 'ch-tampon-bas' : '' },
             ]} />
           </div>
         );
