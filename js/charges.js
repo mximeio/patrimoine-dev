@@ -576,23 +576,25 @@ function OngletsScenarios({ scenarios, baseId, actifId, onChoisir }) {
 const compteEnCourt = (nom) => <><span className="ch-long">Compte {nom}</span><span className="ch-court">Cpt {nom}</span></>;
 
 // L'écart d'un scénario à la référence, en %. `null` = identique, on n'affiche rien (choix de l'utilisateur, 31/12/2026).
-// `sens` : 1 si une hausse est une bonne nouvelle (revenu, reste, PEA), -1 si c'est une dépense (charges, compte joint, livret).
+// `sens` : 1 si une hausse est une bonne nouvelle (revenu, reste, PEA), -1 si c'est une dépense (charges, compte joint, livret),
+// 0 si ni l'un ni l'autre (tampon, et compte courant qui le contient) : l'écart reste gris. `bruit` : en dessous, l'écart ne dit rien. Le PEA
+// est arrondi aux 5 € inférieurs, donc deux tampons réglés pareil diffèrent de 0 à 5 € sans que rien n'ait changé.
 // ⚠️ Divisé par la VALEUR ABSOLUE de la référence : un reste qui passe de -100 à 100 est une hausse, pas « -200 % » en rouge.
-function ecartScenario(val, ref, sens) {
+function ecartScenario(val, ref, sens, bruit = 0) {
   const d = r2((val || 0) - (ref || 0));
-  if (!d) return null;
+  if (!d || Math.abs(d) < bruit) return null;
   if (!ref) return { pct: null, ton: 'neu' };
   const pct = d / Math.abs(ref) * 100;
   if (Math.abs(pct) < 0.05) return null;
-  return { pct, ton: (d > 0) === (sens > 0) ? 'up' : 'down' };
+  return { pct, ton: !sens ? 'neu' : (d > 0) === (sens > 0) ? 'up' : 'down' };
 }
 
 // La comparaison des scénarios, dans sa propre fenêtre (« ⋯ › Comparer les scénarios ») : un tableau par personne, les scénarios en
 // COLONNES et les rubriques en lignes (31/12/2026, idée de l'utilisateur ; avant, les scénarios en lignes, puis un face à face).
 // Les colonnes suivent l'ordre rangé dans « Réglages » ; la référence garde sa place, sa colonne est teintée.
-// Deux parties (31/12/2026) : revenu − charges = reste, puis « Où va le revenu », rangé PAR COMPTE, qui refait exactement le revenu.
+// Deux parties (31/12/2026) : revenu − charges = reste, puis « Répartition du revenu », rangée PAR COMPTE, qui refait exactement le revenu.
 // ⚠️ Ne ranger aucun compte sous « Charges » ou « Reste » : l'utilisateur les additionnait, et ça ne tombait pas juste (charges payées
-// depuis le compte courant, arrondi du livret). `dans` = une part du compte courant, en retrait ; ni elle ni lui n'ont d'écart en %.
+// depuis le compte courant, arrondi du livret). `dans` = une part du compte courant, en retrait.
 // Les montants sont exacts tant qu'ils tiennent. On MESURE la place, on ne se fie pas à la largeur de l'écran : s'il en manque,
 // tout s'arrondit (`cmp-rond`), puis les tableaux s'empilent (`cmp-pile`), puis la colonne des libellés se resserre (`cmp-serre`) ; au-delà, le tableau défile sur le côté.
 function ComparaisonScenarios({ scenarios, baseScenario, people }) {
@@ -639,13 +641,13 @@ function ComparaisonScenarios({ scenarios, baseScenario, people }) {
     { cle: 'net', label: 'Revenu net', sens: 1 },
     { cle: 'charges', label: 'Charges', sens: -1 },
     { cle: 'reste', label: 'Reste', sens: 1 },
-    { cle: 'titre', titre: 'Où va le revenu' },
+    { cle: 'titre', titre: 'Répartition du revenu' },
     { cle: 'compteJoint', label: 'Compte joint', court: 'Cpt joint', sens: -1, point: 'charge-vir-dot' },
     { cle: 'livret', label: 'Livret A', sens: -1, point: 'charge-prov-dot' },
     { cle: 'pea', label: 'PEA', sens: 1 },
-    { cle: 'courant', label: 'Compte courant', court: 'Cpt courant' },
-    { cle: 'directes', label: 'dont charges', dans: true },
-    { cle: 'tampon', label: 'dont tampon', dans: true },
+    { cle: 'courant', label: 'Compte courant', court: 'Cpt courant', sens: 0, bruit: 5 },
+    { cle: 'directes', label: 'dont charges', sens: -1, dans: true },
+    { cle: 'tampon', label: 'dont tampon', sens: 0, bruit: 5, dans: true },
   ];
 
   return (
@@ -676,7 +678,7 @@ function ComparaisonScenarios({ scenarios, baseScenario, people }) {
                     return (
                       <td key={c.s.id} className={c.ref ? 'num cmp-ref' : 'num'}>
                         <span className="cmp-val">{deux(fmt(n), fmtNoDec(n))} <span className="cur">€</span></span>
-                        {!c.ref && l.sens && ecart(ecartScenario(n, base.de[p.id][l.cle], l.sens))}
+                        {!c.ref && ecart(ecartScenario(n, base.de[p.id][l.cle], l.sens, l.bruit))}
                       </td>
                     );
                   })}

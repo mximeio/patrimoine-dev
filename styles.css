@@ -652,8 +652,7 @@ input[type="month"] {
 .cmp-tab .cmp-titre th:first-child { font-weight: 600; }
 /* Le compte courant et ses deux parts : un seul bloc, sans trait entre les trois. */
 .cmp-tab tr:has(+ .cmp-dans) > * { border-bottom-color: transparent; }
-.cmp-tab tbody > tr:not(.cmp-dans):has(+ .cmp-dans) > * { height: 32px; }
-.cmp-tab tbody > .cmp-dans > * { height: 28px; padding-top: 1px; padding-bottom: 1px; font-size: 13px; color: var(--text-light); }
+.cmp-tab tbody > .cmp-dans > * { height: 45px; padding-top: 1px; padding-bottom: 1px; font-size: 13px; color: var(--text-light); }
 .cmp-tab tbody > .cmp-dans:last-child > * { height: 36px; }
 .cmp-tab .cmp-dans th:first-child { padding-left: 14px; }
 .cmp-tab .cmp-ref { background: var(--accent-light); }
