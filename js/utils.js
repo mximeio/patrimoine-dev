@@ -345,6 +345,90 @@ function scrollAppTo(top, smooth) {
 }
 
 // ============================================================
+//  LA CARTE DE L'ACCUEIL QUI DEVIENT LA PAGE (01/01/2027, maquette validée par l'utilisateur)
+//  Toucher une rubrique : sa carte monte prendre la place de la carte de tête, l'accueil s'efface, la liste arrive. Retour à
+//  l'accueil par l'onglet : la carte de tête redescend à sa place dans la pile. Changer de rubrique par la barre : rien.
+//  Deux temps, parce que la page quittée est DÉMONTÉE par React : `preparerPassage` (au toucher) retient où est la carte et copie
+//  la page ; `jouerPassage` (avant la première image de la nouvelle page) pose la copie et part de cette position.
+//  - Web Animations, sans état final conservé : l'animation finie ou coupée, la page est exactement celle d'avant ce chantier.
+//  - `clip-path` et jamais `scale` : sur ordinateur la carte est plus étroite que la carte de tête, une échelle écraserait le texte.
+//  - ✖ View Transitions écartées : elles figent l'écran pendant l'effet et la barre en verre y perd son fond.
+//  - Rien avec « Réduire les animations », ni si la carte n'est pas à l'écran.
+// ============================================================
+let PASSAGE = null;
+function preparerPassage(sens, module) {
+  PASSAGE = null;
+  if (!Element.prototype.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  const choix = sens === 'rubrique' ? `.carte-rub--${module}` : `.vue-rub .carte-tete--${module}`;
+  const carte = document.querySelector(`.main-inner ${choix}`);
+  const page = carte && document.querySelector('.main-inner > :last-child');
+  if (!page || !page.contains(carte)) return;
+  const de = carte.getBoundingClientRect(), cadre = page.getBoundingClientRect();
+  if (de.bottom < 0 || de.top > window.innerHeight) return;
+  // Dans la pile, la carte suivante recouvre le bas de celle-ci : on part de la bande VISIBLE, sinon elle sauterait par-dessus.
+  const suivante = sens === 'rubrique' && carte.nextElementSibling;
+  const sous = suivante ? suivante.getBoundingClientRect().top - de.top : 0;
+  const vu = sous > 0 && sous < de.height ? sous : de.height;
+  const copie = page.cloneNode(true);
+  // Deux touchers rapprochés : le passage précédent a pu laisser sa copie dans la page. Recopiée, elle ne s'en irait jamais.
+  copie.querySelectorAll('.passage-voile, .passage-rang').forEach(e => e.remove());
+  copie.querySelectorAll('[id], [data-locate]').forEach(e => { e.removeAttribute('id'); e.removeAttribute('data-locate'); });
+  const jumelle = copie.querySelector(choix.split(' ').pop());
+  if (jumelle) jumelle.style.visibility = 'hidden';
+  const rang = sens === 'rubrique' && carte.querySelector('.carte-rub-rang');
+  PASSAGE = { sens, module, de, vu, cadre, copie, rang: rang ? rang.cloneNode(true) : null, a: Date.now() };
+}
+function jouerPassage(arrivee) {
+  const p = PASSAGE;
+  PASSAGE = null;
+  if (!p || Date.now() - p.a > 1000 || arrivee !== (p.sens === 'rubrique' ? p.module : 'overview')) return;
+  const page = document.querySelector('.main-inner > :last-child');
+  const carte = page && page.querySelector(p.sens === 'rubrique' ? `.carte-tete--${p.module}` : `.carte-rub--${p.module}`);
+  if (!carte) return;
+  scrollAppTo(0);
+  const a = carte.getBoundingClientRect();
+  // Au retour sur ordinateur, la carte de tête est bien plus large que celle de la pile : la faire rétrécir d'un coup se verrait.
+  if (p.sens === 'accueil' && Math.abs(p.de.width - a.width) > 40) return;
+  const courbe = 'cubic-bezier(.2,.85,.25,1)';
+
+  const voile = document.createElement('aside');
+  voile.className = 'passage-voile';
+  voile.setAttribute('aria-hidden', 'true');
+  Object.assign(voile.style, { left: `${p.cadre.left}px`, top: `${p.cadre.top}px`, width: `${p.cadre.width}px` });
+  voile.appendChild(p.copie);
+  page.insertBefore(voile, page.firstChild);
+  const fin = voile.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'ease-out', fill: 'forwards' });
+  fin.onfinish = fin.oncancel = () => voile.remove();
+
+  const droite = Math.max(0, a.width - p.de.width), bas = Math.max(0, a.height - p.vu);
+  carte.animate([
+    { transform: `translate(${p.de.left - a.left}px, ${p.de.top - a.top}px)`, clipPath: `inset(0px ${droite}px ${bas}px 0px round 18px)` },
+    { transform: 'translate(0px, 0px)', clipPath: 'inset(0px 0px 0px 0px round 18px)' },
+  ], { duration: 420, easing: courbe });
+  const arriver = (el, dy, delay) => el.animate([{ opacity: 0, transform: `translateY(${dy}px)` }, { opacity: 1, transform: 'translateY(0px)' }],
+    { duration: 300, delay, easing: courbe, fill: 'backwards' });
+
+  if (p.sens === 'rubrique') {
+    const corps = carte.querySelector('.ct-corps');
+    if (corps) corps.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 80, easing: 'ease-out', fill: 'backwards' });
+    if (p.rang) {
+      p.rang.classList.add('passage-rang');
+      p.rang.setAttribute('aria-hidden', 'true');
+      p.rang.style.width = `${p.de.width - 36}px`;
+      carte.appendChild(p.rang);
+      const f = p.rang.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: 'ease-out', fill: 'forwards' });
+      f.onfinish = f.oncancel = () => p.rang.remove();
+    }
+    const colle = carte.parentNode;
+    [...colle.children].forEach(e => { if (e !== carte) arriver(e, 16, 60); });
+    [...page.children].forEach(e => { if (e !== voile && e !== colle && !e.contains(carte)) arriver(e, 16, 60); });
+  } else {
+    [...carte.parentNode.children].forEach(e => { if (e !== carte) arriver(e, 24, 0); });
+    page.querySelectorAll('.accueil-haut, .section-tete, .evo-carte').forEach(e => arriver(e, 0, 40));
+  }
+}
+
+// ============================================================
 //  LOCALISATION d'un résultat de recherche.
 //  Attend que l'élément portant data-locate=<key> apparaisse dans le DOM
 //  (la vue cible peut mettre quelques rendus à se monter après la

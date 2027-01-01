@@ -210,7 +210,7 @@ function ConsolidatedView({ ctx, onNavigate }) {
         <div className="pile-rub" style={{ '--n': categories.length }}>
           {categories.map(c => (
             <button key={c.id} type="button" className={`carte-rub carte-rub--${c.id}`} style={{ background: CARTE_FONDS[c.id] }}
-              onClick={() => onNavigate(c.id)} aria-label={`Ouvrir ${c.label}`}>
+              onClick={() => { preparerPassage('rubrique', c.id); onNavigate(c.id); }} aria-label={`Ouvrir ${c.label}`}>
               {/* Le pourcentage est écrit DEUX fois : sous le montant (téléphone, où les cartes se chevauchent et où seul le haut
                   de chacune se voit — 15/11/2026) et en pied de carte (ordinateur, cartes côte à côte) ; le CSS n'en montre qu'un. */}
               <span className="carte-rub-rang">
@@ -443,6 +443,22 @@ function RubriqueSquelette({ rubrique, page = {} }) {
         {entete('invest', 'layers', 'Mes enveloppes')}
         <div>{Array.from({ length: n('lignes') }, (_, i) => ligneListe(i, 'investments', true))}</div>
       </div>
+      {page.courbe && (
+        <section className="section-accueil">
+          <div className="section-tete">
+            <h2>Évolution</h2>
+            <div className="period-toggle">
+              {[['3', '3M'], ['12', '12M'], ['all', 'Tout']].map(([cle, nom]) => (
+                <button key={cle} type="button" tabIndex={-1} className={SESSION_INVESTISSEMENTS.periode === cle ? 'active' : ''}>{nom}</button>
+              ))}
+            </div>
+          </div>
+          <div className="card evo-carte">
+            <div className="evo-lecture">{barre('sq-l1')}{barre('sq-l2')}</div>
+            <div className="evo-cadre" style={{ height: HAUTEUR_COURBE }}>{barre('sq-courbe')}</div>
+          </div>
+        </section>
+      )}
     </>);
   }
 
@@ -555,26 +571,14 @@ function PatrimoineEvolutionChart({ data, enabled, profile }) {
 // un TOUCHER FRANC affiche le mois au lever, jusqu'au toucher suivant ailleurs ou au défilement. À la souris : le survol.
 // Pas d'animation d'arrivée (décision du 23/11/2026) ; un changement de période garde sa transition courte.
 const HAUTEUR_COURBE = 172;
-function EvolutionLue({ data, categories, ligneValeur }) {
+// Le geste de lecture d'un mois, partagé par les deux courbes (patrimoine et investissements). `cle` change avec la période.
+function useLectureMois(n, cle) {
   const [lu, setLu] = useState(null);       // l'indice du mois lu ; null = au repos
   const surface = useRef(null);
-  const zone = useRef(null);
   const geste = useRef(null);               // un toucher en cours : { x, y, etat: 'attente' | 'lecture' }
   const fixe = useRef(false);               // la lecture vient d'un toucher franc : elle reste affichée
-  const [largeurZone, setLargeurZone] = useState(0);
-  const n = data.length;
   // Une autre période remet au repos (la clé, et non le tableau, recréé à chaque rendu de la vue).
-  const cle = `${n}:${data[0].monthKey}`;
   useEffect(() => { fixe.current = false; setLu(null); }, [cle]);
-  useEffect(() => {
-    const el = zone.current;
-    if (!el) return undefined;
-    const maj = () => setLargeurZone(el.clientWidth);
-    maj();
-    const ro = window.ResizeObserver ? new ResizeObserver(maj) : null;
-    if (ro) ro.observe(el);
-    return () => { if (ro) ro.disconnect(); };
-  }, []);
   // La lecture d'un toucher franc se ferme au toucher suivant hors de la courbe et au défilement — comme les bulles d'aide.
   useEffect(() => {
     const ailleurs = (e) => {
@@ -621,7 +625,22 @@ function EvolutionLue({ data, categories, ligneValeur }) {
   };
   const annuler = () => { geste.current = null; if (!fixe.current) setLu(null); };
   const sortie = (e) => { if (e.pointerType === 'mouse') setLu(null); };
-
+  return { lu, surface, gestes: { onPointerDown: appui, onPointerMove: deplacement, onPointerUp: lever, onPointerCancel: annuler, onPointerLeave: sortie } };
+}
+function EvolutionLue({ data, categories, ligneValeur }) {
+  const zone = useRef(null);
+  const [largeurZone, setLargeurZone] = useState(0);
+  const n = data.length;
+  const { lu, surface, gestes } = useLectureMois(n, `${n}:${data[0].monthKey}`);
+  useEffect(() => {
+    const el = zone.current;
+    if (!el) return undefined;
+    const maj = () => setLargeurZone(el.clientWidth);
+    maj();
+    const ro = window.ResizeObserver ? new ResizeObserver(maj) : null;
+    if (ro) ro.observe(el);
+    return () => { if (ro) ro.disconnect(); };
+  }, []);
   // Les largeurs fixes des montants (le plus long de la période, chiffres comptés comme des « 0 » : le canvas ignore
   // `tabular-nums`), en euros ronds et avec les centimes, et celles des noms : de quoi décider ce qui tient.
   const largeursDe = (centimes) => categories.map((c) =>
@@ -680,7 +699,7 @@ function EvolutionLue({ data, categories, ligneValeur }) {
             garde l'horizontale pour la lecture. */}
         <div ref={surface} className="evo-surface" role="img"
           aria-label={`Courbe du patrimoine total, de ${data[0].labelFull.toLowerCase()} à ${data[n - 1].labelFull.toLowerCase()}`}
-          onPointerDown={appui} onPointerMove={deplacement} onPointerUp={lever} onPointerCancel={annuler} onPointerLeave={sortie} />
+          {...gestes} />
       </div>
     </>
   );
@@ -750,10 +769,8 @@ function TickAxeMois({ x, y, payload, parLibelle }) {
     </g>
   );
 }
-function EvolutionAiresChart({ data, lu, width, height, style }) {
-  const duree = useDureeAnimationGraphique();
-  // L'axe des mois : l'échelle de `etiquettesAxeMois` (utils.js), recalculée à chaque largeur et à chaque période.
-  const axe = useMemo(() => {
+function useAxeMois(data, width) {
+  return useMemo(() => {
     if (!width || !data || data.length < 2) return null;
     // 12 px visés entre deux noms : le texte dessiné par le SVG est un peu plus large que la mesure du canvas (9 px relevés pour
     // 10 visés, DEV v1274).
@@ -761,6 +778,16 @@ function EvolutionAiresChart({ data, lu, width, height, style }) {
     const parLibelle = new Map(r.etiquettes.map(e => [data[e.i].label, e]));
     return { ticks: r.etiquettes.map(e => data[e.i].label), parLibelle, avecAn: r.etiquettes.some(e => e.an) };
   }, [data, width]);
+}
+function axeMois(axe) {
+  return axe
+    ? <XAxis dataKey="label" ticks={axe.ticks} interval={0} tick={<TickAxeMois parLibelle={axe.parLibelle} />} tickLine={false} axisLine={false} height={axe.avecAn ? 34 : 22} />
+    : <XAxis dataKey="label" tick={{ fontSize: 11, fill: COLORS.muted }} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={16} />;
+}
+function EvolutionAiresChart({ data, lu, width, height, style }) {
+  const duree = useDureeAnimationGraphique();
+  // L'axe des mois : l'échelle de `etiquettesAxeMois` (utils.js), recalculée à chaque largeur et à chaque période.
+  const axe = useAxeMois(data, width);
   // Le mois lu (`EvolutionLue`) : une ligne PLEINE de 1 px en `--text-subtle` — 3:1, la couleur des signes ; le pointillé, dans
   // l'app, veut dire « vide, à faire » — et le point sur la courbe. Recharts ne suit plus rien lui-même (plus de `Tooltip`).
   const point = lu == null ? null : data[lu];
@@ -772,14 +799,89 @@ function EvolutionAiresChart({ data, lu, width, height, style }) {
           <stop offset="1" stopColor={COURBE_TOTAL} stopOpacity={0} />
         </linearGradient>
       </defs>
-      {axe
-        ? <XAxis dataKey="label" ticks={axe.ticks} interval={0} tick={<TickAxeMois parLibelle={axe.parLibelle} />} tickLine={false} axisLine={false} height={axe.avecAn ? 34 : 22} />
-        : <XAxis dataKey="label" tick={{ fontSize: 11, fill: COLORS.muted }} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={16} />}
+      {axeMois(axe)}
       <YAxis hide domain={['dataMin', 'dataMax']} />
       <Area type="monotone" dataKey="total" stroke={COURBE_TOTAL} strokeWidth={2.5} fill="url(#evo-fond)" activeDot={false}
         animationBegin={0} animationDuration={duree} />
       {point && <ReferenceLine x={point.label} stroke={COLORS.subtle} strokeWidth={1} />}
       {point && <ReferenceDot x={point.label} y={point.total} r={5} fill={COURBE_TOTAL} stroke="#ffffff" strokeWidth={2} ifOverflow="visible" />}
+    </AreaChart>
+  );
+}
+
+// ============================================================
+//  LA COURBE DES INVESTISSEMENTS (01/01/2027, maquette validée par l'utilisateur) — sous la liste des enveloppes : la valeur (trait
+//  plein vert) et ce qui a été versé (pointillé gris). L'écart, teinté, est la plus-value (cf. `serieInvestissements`, compute.js).
+//  Même carte, même geste et même zone de lecture fixe que « Évolution » de l'accueil ; la période est retenue pour la session.
+//  Au repos, la lecture montre le mois en cours : la valeur et la plus-value de la carte de tête. « Versé NET » : retraits déduits,
+//  alors que la case « Versé » de la carte compte les versements seuls.
+// ============================================================
+const SESSION_INVESTISSEMENTS = { periode: '12' };
+function EvolutionInvestissements({ serie }) {
+  const [period, setPeriodEtat] = useState(SESSION_INVESTISSEMENTS.periode);
+  const setPeriod = (p) => { SESSION_INVESTISSEMENTS.periode = p; setPeriodEtat(p); };
+  const data = useMemo(() => (period === 'all' ? serie : serie.slice(-Number(period)))
+    .map(p => ({ ...p, label: monthLabelShort(p.monthKey), labelFull: monthLabel(p.monthKey) })), [serie, period]);
+  const n = data.length;
+  const { lu, surface, gestes } = useLectureMois(n, `${n}:${data[0].monthKey}`);
+  const iLu = lu == null ? null : Math.min(lu, n - 1);
+  const d = data[iLu == null ? n - 1 : iLu];
+  const periods = [{ key: '3', label: '3M' }, { key: '12', label: '12M' }, { key: 'all', label: 'Tout' }];
+  return (
+    <section className="section-accueil">
+      <div className="section-tete">
+        <h2>Évolution</h2>
+        <div className="period-toggle" role="group" aria-label="Période">
+          {periods.map(p => (
+            <button key={p.key} type="button" className={period === p.key ? 'active' : ''} aria-pressed={period === p.key} onClick={() => setPeriod(p.key)}>{p.label}</button>
+          ))}
+        </div>
+      </div>
+      <div className="card evo-carte">
+        <div className="evo-lecture">
+          <div className="evo-l1">
+            <span className="evo-mois">{iLu == null || iLu === n - 1 ? "Aujourd'hui" : d.date ? `Au ${fmtDate(d.date)}` : d.labelFull}</span>
+            <span className={`num evo-variation ${d.gain >= 0 ? 'evo-ecart--pos' : 'evo-ecart--neg'}`} style={{ fontSize: 13 }}>{d.gain >= 0 ? '+' : ''}{fmt(d.gain)} €<span className="evo-plus"> de plus-value</span></span>
+          </div>
+          <div className="evo-leg">
+            <span className="num"><i />Valeur {fmt(d.valeur)} €</span>
+            <span className="num"><i className="evo-leg-verse" />Versé net {fmt(d.verse)} €</span>
+          </div>
+        </div>
+        <div className="evo-cadre">
+          <RedessinARotation>
+            <ResponsiveContainer width="100%" height={HAUTEUR_COURBE}>
+              <InvestissementsAiresChart data={data} lu={iLu} />
+            </ResponsiveContainer>
+          </RedessinARotation>
+          <div ref={surface} className="evo-surface" role="img"
+            aria-label={`Valeur et versements des investissements, de ${data[0].labelFull.toLowerCase()} à ${data[n - 1].labelFull.toLowerCase()}`}
+            {...gestes} />
+        </div>
+      </div>
+    </section>
+  );
+}
+function InvestissementsAiresChart({ data, lu, width, height, style }) {
+  const duree = useDureeAnimationGraphique();
+  const axe = useAxeMois(data, width);
+  const point = lu == null ? null : data[lu];
+  const vert = couleurIcone(MODULE_COLORS.investments);
+  const tous = data.flatMap(p => p.entre);
+  const min = Math.min(...tous), max = Math.max(...tous), air = (max - min) * 0.04 || 1;
+  // Un point par relevé : ce sont les seules valeurs connues, le trait ne fait que les relier. Au-delà de deux ans, ils se toucheraient.
+  const releves = (couleur) => (data.length > 24 ? false : { r: 2.5, fill: couleur, fillOpacity: 1, stroke: '#ffffff', strokeWidth: 1, strokeDasharray: '0' });
+  const commun = { type: 'linear', activeDot: false, animationBegin: 0, animationDuration: duree };
+  return (
+    <AreaChart width={width} height={height} style={style} data={data} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+      {axeMois(axe)}
+      <YAxis hide domain={[min - air, max + air]} />
+      <Area {...commun} dataKey="entre" stroke="none" fill={vert} fillOpacity={0.13} />
+      <Area {...commun} dataKey="verse" stroke={COLORS.muted} strokeWidth={2} strokeDasharray="5 4" fill="none" dot={releves(COLORS.muted)} />
+      <Area {...commun} dataKey="valeur" stroke={vert} strokeWidth={2.5} fill="none" dot={releves(vert)} />
+      {point && <ReferenceLine x={point.label} stroke={COLORS.subtle} strokeWidth={1} />}
+      {point && <ReferenceDot x={point.label} y={point.verse} r={4} fill={COLORS.muted} stroke="#ffffff" strokeWidth={2} ifOverflow="visible" />}
+      {point && <ReferenceDot x={point.label} y={point.valeur} r={5} fill={vert} stroke="#ffffff" strokeWidth={2} ifOverflow="visible" />}
     </AreaChart>
   );
 }

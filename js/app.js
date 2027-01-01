@@ -177,7 +177,7 @@ function squeletteValide(v) {
 const CHAMPS_PAGES = {
   checking: { lignes: 'n', tickets: 'b', masque: 'b', fige: 'b', mois: 'mois' },
   savings: { lignes: 'n' },
-  investments: { lignes: 'n', alerte: 'b' },
+  investments: { lignes: 'n', alerte: 'b', courbe: 'b' },
   physical: { detenus: 'n', operations: 'n' },
 };
 function pagesValides(p) {
@@ -443,6 +443,8 @@ function App() {
   useEffect(() => {
     scrollAppTo(0);
   }, [moduleName]);
+  // La carte de l'accueil qui devient la page (et le retour) : préparé au toucher, joué dès que la nouvelle page est posée.
+  useLayoutEffect(() => { jouerPassage(moduleName); }, [moduleName]);
 
   // Pas de reload auto au retour d'arrière-plan : le SDK Firestore
   // reconnecte automatiquement via onSnapshot et rejoue les snapshots
@@ -1049,6 +1051,7 @@ function App() {
       scrollAppTo(0, true);
       return;
     }
+    if (id === 'overview' && !sousPageActive) preparerPassage('accueil', safeModule);
     setModuleName(id);
   };
 
