@@ -1794,11 +1794,6 @@ input[type="month"] {
 .evo-r-mt { display: inline-block; font-weight: 500; }
 /* La surface qui lit le geste, sur la courbe : la verticale reste au défilement de la page, l'horizontale à la lecture. */
 .evo-cadre { position: relative; }
-/* La courbe des investissements (01/01/2027) : même carte, même zone de lecture ; la légende porte les deux montants du mois. */
-.evo-leg { display: flex; gap: 6px 14px; font-size: 12px; line-height: 16px; color: var(--text-light); white-space: nowrap; }
-.evo-leg i { display: inline-block; width: 14px; margin-right: 6px; vertical-align: 4px; border-top: 2px solid var(--success-fonce); }
-.evo-leg .evo-leg-verse { border-top: 2px dashed var(--text-muted); }
-@media (max-width: 360px) { .evo-leg { gap: 6px; font-size: 11px; } .evo-leg i { width: 8px; margin-right: 3px; } .evo-plus { display: none; } }
 .evo-surface { position: absolute; inset: 0; z-index: 1; touch-action: pan-y; cursor: crosshair; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 @media (min-width: 900px) {
   .pile-rub { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 16px; }

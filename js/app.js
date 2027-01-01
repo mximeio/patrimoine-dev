@@ -177,7 +177,7 @@ function squeletteValide(v) {
 const CHAMPS_PAGES = {
   checking: { lignes: 'n', tickets: 'b', masque: 'b', fige: 'b', mois: 'mois' },
   savings: { lignes: 'n' },
-  investments: { lignes: 'n', alerte: 'b', courbe: 'b' },
+  investments: { lignes: 'n', alerte: 'b' },
   physical: { detenus: 'n', operations: 'n' },
 };
 function pagesValides(p) {

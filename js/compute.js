@@ -618,37 +618,6 @@ function champsDerivesPhysique(operations) {
   return { quantity: d.qty, unitPurchasePrice: r2(d.pmp) };
 }
 
-// LA COURBE DES INVESTISSEMENTS (01/01/2027) : par mois, la VALEUR (l'instantané mensuel, `snapshots`) et ce qui a été VERSÉ jusque-là
-// (versements moins retraits, relus dans les opérations). Pure, testée.
-// 🔴 L'écart entre les deux EST la plus-value, au centime : valeur = supports + cash, et le cash contient déjà dividendes et ventes.
-//  C'est pourquoi les retraits sont déduits ici, alors que la case « Versé » de la carte de tête compte les versements seuls.
-// 🔴 Les versements s'arrêtent à la DATE DU RELEVÉ, pas à la fin du mois : l'instantané est la photo de la dernière ouverture du mois.
-//  Relevé du 29/11 et versements du 30/11 : comptés, ils donnaient une perte qui n'a jamais existé (vu sur ses données, 01/01/2027).
-// - aucune valeur n'est estimée : un mois sans relevé n'a pas de point ;
-// - le mois en cours prend la valeur du jour et TOUTES les opérations, comme la carte de tête ;
-// - une opération sans date compte depuis le début (règle de `computePortfolioStats`) ;
-// - les mois d'avant le premier euro investi sont retirés (rubrique pas encore ouverte, ou module éteint).
-function serieInvestissements(snapshots, portfolios, moisCourant, valeurActuelle) {
-  const mouvements = [];
-  (portfolios || []).forEach(p => ((p.data && p.data.operations) || []).forEach(o => {
-    if (o.type === 'deposit' || o.type === 'withdrawal') {
-      mouvements.push({ jour: String(o.date || '').slice(0, 10), v: (o.type === 'deposit' ? 1 : -1) * (Number(o.amount) || 0) });
-    }
-  }));
-  const verse = (jour) => r2(mouvements.reduce((s, m) => s + (jour === null || m.jour <= jour ? m.v : 0), 0));
-  const points = (snapshots || [])
-    .filter(s => s && s.monthKey && s.monthKey < moisCourant)
-    .sort((a, b) => a.monthKey.localeCompare(b.monthKey))
-    .map(s => {
-      const date = typeof s.date === 'string' && s.date.slice(0, 7) === s.monthKey ? s.date.slice(0, 10) : null;
-      return { monthKey: s.monthKey, date, valeur: r2(Number(s.investments) || 0), verse: verse(date || `${s.monthKey}-31`) };
-    });
-  const debut = points.findIndex(p => p.valeur > 0);
-  const gardes = debut < 0 ? [] : points.slice(debut);
-  gardes.push({ monthKey: moisCourant, date: null, valeur: r2(valeurActuelle), verse: verse(null) });
-  return gardes.map(p => ({ ...p, gain: r2(p.valeur - p.verse), entre: [p.verse, p.valeur] }));
-}
-
 function computeInvestmentsConsolidated(portfolios) {
   const stats = portfolios.map(p => ({
     id: p.id,

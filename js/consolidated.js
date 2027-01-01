@@ -443,22 +443,6 @@ function RubriqueSquelette({ rubrique, page = {} }) {
         {entete('invest', 'layers', 'Mes enveloppes')}
         <div>{Array.from({ length: n('lignes') }, (_, i) => ligneListe(i, 'investments', true))}</div>
       </div>
-      {page.courbe && (
-        <section className="section-accueil">
-          <div className="section-tete">
-            <h2>Évolution</h2>
-            <div className="period-toggle">
-              {[['3', '3M'], ['12', '12M'], ['all', 'Tout']].map(([cle, nom]) => (
-                <button key={cle} type="button" tabIndex={-1} className={SESSION_INVESTISSEMENTS.periode === cle ? 'active' : ''}>{nom}</button>
-              ))}
-            </div>
-          </div>
-          <div className="card evo-carte">
-            <div className="evo-lecture">{barre('sq-l1')}{barre('sq-l2')}</div>
-            <div className="evo-cadre" style={{ height: HAUTEUR_COURBE }}>{barre('sq-courbe')}</div>
-          </div>
-        </section>
-      )}
     </>);
   }
 
@@ -571,7 +555,7 @@ function PatrimoineEvolutionChart({ data, enabled, profile }) {
 // un TOUCHER FRANC affiche le mois au lever, jusqu'au toucher suivant ailleurs ou au défilement. À la souris : le survol.
 // Pas d'animation d'arrivée (décision du 23/11/2026) ; un changement de période garde sa transition courte.
 const HAUTEUR_COURBE = 172;
-// Le geste de lecture d'un mois, partagé par les deux courbes (patrimoine et investissements). `cle` change avec la période.
+// Le geste de lecture d'un mois. `cle` change avec la période.
 function useLectureMois(n, cle) {
   const [lu, setLu] = useState(null);       // l'indice du mois lu ; null = au repos
   const surface = useRef(null);
@@ -805,82 +789,6 @@ function EvolutionAiresChart({ data, lu, width, height, style }) {
         animationBegin={0} animationDuration={duree} />
       {point && <ReferenceLine x={point.label} stroke={COLORS.subtle} strokeWidth={1} />}
       {point && <ReferenceDot x={point.label} y={point.total} r={5} fill={COURBE_TOTAL} stroke="#ffffff" strokeWidth={2} ifOverflow="visible" />}
-    </AreaChart>
-  );
-}
-
-// ============================================================
-//  LA COURBE DES INVESTISSEMENTS (01/01/2027, maquette validée par l'utilisateur) — sous la liste des enveloppes : la valeur (trait
-//  plein vert) et ce qui a été versé (pointillé gris). L'écart, teinté, est la plus-value (cf. `serieInvestissements`, compute.js).
-//  Même carte, même geste et même zone de lecture fixe que « Évolution » de l'accueil ; la période est retenue pour la session.
-//  Au repos, la lecture montre le mois en cours : la valeur et la plus-value de la carte de tête. « Versé NET » : retraits déduits,
-//  alors que la case « Versé » de la carte compte les versements seuls.
-// ============================================================
-const SESSION_INVESTISSEMENTS = { periode: '12' };
-function EvolutionInvestissements({ serie }) {
-  const [period, setPeriodEtat] = useState(SESSION_INVESTISSEMENTS.periode);
-  const setPeriod = (p) => { SESSION_INVESTISSEMENTS.periode = p; setPeriodEtat(p); };
-  const data = useMemo(() => (period === 'all' ? serie : serie.slice(-Number(period)))
-    .map(p => ({ ...p, label: monthLabelShort(p.monthKey), labelFull: monthLabel(p.monthKey) })), [serie, period]);
-  const n = data.length;
-  const { lu, surface, gestes } = useLectureMois(n, `${n}:${data[0].monthKey}`);
-  const iLu = lu == null ? null : Math.min(lu, n - 1);
-  const d = data[iLu == null ? n - 1 : iLu];
-  const periods = [{ key: '3', label: '3M' }, { key: '12', label: '12M' }, { key: 'all', label: 'Tout' }];
-  return (
-    <section className="section-accueil">
-      <div className="section-tete">
-        <h2>Évolution</h2>
-        <div className="period-toggle" role="group" aria-label="Période">
-          {periods.map(p => (
-            <button key={p.key} type="button" className={period === p.key ? 'active' : ''} aria-pressed={period === p.key} onClick={() => setPeriod(p.key)}>{p.label}</button>
-          ))}
-        </div>
-      </div>
-      <div className="card evo-carte">
-        <div className="evo-lecture">
-          <div className="evo-l1">
-            <span className="evo-mois">{iLu == null || iLu === n - 1 ? "Aujourd'hui" : d.date ? `Au ${fmtDate(d.date)}` : d.labelFull}</span>
-            <span className={`num evo-variation ${d.gain >= 0 ? 'evo-ecart--pos' : 'evo-ecart--neg'}`} style={{ fontSize: 13 }}>{d.gain >= 0 ? '+' : ''}{fmt(d.gain)} €<span className="evo-plus"> de plus-value</span></span>
-          </div>
-          <div className="evo-leg">
-            <span className="num"><i />Valeur {fmt(d.valeur)} €</span>
-            <span className="num"><i className="evo-leg-verse" />Versé net {fmt(d.verse)} €</span>
-          </div>
-        </div>
-        <div className="evo-cadre">
-          <RedessinARotation>
-            <ResponsiveContainer width="100%" height={HAUTEUR_COURBE}>
-              <InvestissementsAiresChart data={data} lu={iLu} />
-            </ResponsiveContainer>
-          </RedessinARotation>
-          <div ref={surface} className="evo-surface" role="img"
-            aria-label={`Valeur et versements des investissements, de ${data[0].labelFull.toLowerCase()} à ${data[n - 1].labelFull.toLowerCase()}`}
-            {...gestes} />
-        </div>
-      </div>
-    </section>
-  );
-}
-function InvestissementsAiresChart({ data, lu, width, height, style }) {
-  const duree = useDureeAnimationGraphique();
-  const axe = useAxeMois(data, width);
-  const point = lu == null ? null : data[lu];
-  const vert = couleurIcone(MODULE_COLORS.investments);
-  const tous = data.flatMap(p => p.entre);
-  const min = Math.min(...tous), max = Math.max(...tous), air = (max - min) * 0.04 || 1;
-  // Lissée et sans points, comme « Évolution » de l'accueil (demande de l'utilisateur) ; `monotone` passe exactement par chaque relevé.
-  const commun = { type: 'monotone', activeDot: false, animationBegin: 0, animationDuration: duree };
-  return (
-    <AreaChart width={width} height={height} style={style} data={data} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
-      {axeMois(axe)}
-      <YAxis hide domain={[min - air, max + air]} />
-      <Area {...commun} dataKey="entre" stroke="none" fill={vert} fillOpacity={0.13} />
-      <Area {...commun} dataKey="verse" stroke={COLORS.muted} strokeWidth={2} strokeDasharray="5 4" fill="none" />
-      <Area {...commun} dataKey="valeur" stroke={vert} strokeWidth={2.5} fill="none" />
-      {point && <ReferenceLine x={point.label} stroke={COLORS.subtle} strokeWidth={1} />}
-      {point && <ReferenceDot x={point.label} y={point.verse} r={4} fill={COLORS.muted} stroke="#ffffff" strokeWidth={2} ifOverflow="visible" />}
-      {point && <ReferenceDot x={point.label} y={point.valeur} r={5} fill={vert} stroke="#ffffff" strokeWidth={2} ifOverflow="visible" />}
     </AreaChart>
   );
 }
