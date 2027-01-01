@@ -662,7 +662,7 @@ function EvolutionLue({ data, categories, ligneValeur }) {
         {d ? (
           <>
             <div className="evo-l1">
-              <span className="evo-mois">{d.labelFull}</span>
+              <span className="evo-mois">{d.monthKey === currentMonthKey() ? "Aujourd'hui" : d.labelFull}</span>
               <span className="evo-droite">
                 {iLu === 0
                   ? <span className="evo-ecart evo-ecart--debut">début de la période</span>
