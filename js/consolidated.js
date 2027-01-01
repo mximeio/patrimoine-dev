@@ -869,16 +869,15 @@ function InvestissementsAiresChart({ data, lu, width, height, style }) {
   const vert = couleurIcone(MODULE_COLORS.investments);
   const tous = data.flatMap(p => p.entre);
   const min = Math.min(...tous), max = Math.max(...tous), air = (max - min) * 0.04 || 1;
-  // Un point par relevé : ce sont les seules valeurs connues, le trait ne fait que les relier. Au-delà de deux ans, ils se toucheraient.
-  const releves = (couleur) => (data.length > 24 ? false : { r: 2.5, fill: couleur, fillOpacity: 1, stroke: '#ffffff', strokeWidth: 1, strokeDasharray: '0' });
-  const commun = { type: 'linear', activeDot: false, animationBegin: 0, animationDuration: duree };
+  // Lissée et sans points, comme « Évolution » de l'accueil (demande de l'utilisateur) ; `monotone` passe exactement par chaque relevé.
+  const commun = { type: 'monotone', activeDot: false, animationBegin: 0, animationDuration: duree };
   return (
     <AreaChart width={width} height={height} style={style} data={data} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
       {axeMois(axe)}
       <YAxis hide domain={[min - air, max + air]} />
       <Area {...commun} dataKey="entre" stroke="none" fill={vert} fillOpacity={0.13} />
-      <Area {...commun} dataKey="verse" stroke={COLORS.muted} strokeWidth={2} strokeDasharray="5 4" fill="none" dot={releves(COLORS.muted)} />
-      <Area {...commun} dataKey="valeur" stroke={vert} strokeWidth={2.5} fill="none" dot={releves(vert)} />
+      <Area {...commun} dataKey="verse" stroke={COLORS.muted} strokeWidth={2} strokeDasharray="5 4" fill="none" />
+      <Area {...commun} dataKey="valeur" stroke={vert} strokeWidth={2.5} fill="none" />
       {point && <ReferenceLine x={point.label} stroke={COLORS.subtle} strokeWidth={1} />}
       {point && <ReferenceDot x={point.label} y={point.verse} r={4} fill={COLORS.muted} stroke="#ffffff" strokeWidth={2} ifOverflow="visible" />}
       {point && <ReferenceDot x={point.label} y={point.valeur} r={5} fill={vert} stroke="#ffffff" strokeWidth={2} ifOverflow="visible" />}
