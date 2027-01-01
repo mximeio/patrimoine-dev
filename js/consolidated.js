@@ -210,7 +210,7 @@ function ConsolidatedView({ ctx, onNavigate }) {
         <div className="pile-rub" style={{ '--n': categories.length }}>
           {categories.map(c => (
             <button key={c.id} type="button" className={`carte-rub carte-rub--${c.id}`} style={{ background: CARTE_FONDS[c.id] }}
-              onClick={() => { preparerPassage('rubrique', c.id); onNavigate(c.id); }} aria-label={`Ouvrir ${c.label}`}>
+              onClick={() => onNavigate(c.id)} aria-label={`Ouvrir ${c.label}`}>
               {/* Le pourcentage est écrit DEUX fois : sous le montant (téléphone, où les cartes se chevauchent et où seul le haut
                   de chacune se voit — 15/11/2026) et en pied de carte (ordinateur, cartes côte à côte) ; le CSS n'en montre qu'un. */}
               <span className="carte-rub-rang">

@@ -1750,9 +1750,6 @@ input[type="month"] {
 .carte-rub-nom { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; min-width: 0; }
 .carte-rub-nom i { width: 34px; height: 34px; border-radius: var(--r-touche); background: rgba(255,255,255,0.18); display: grid; place-items: center; flex: none; }
 .carte-rub-mt { font-weight: 700; font-size: 17px; letter-spacing: -0.02em; white-space: nowrap; }
-/* LA CARTE QUI DEVIENT LA PAGE (01/01/2027, `jouerPassage`, utils.js) : la page quittée, en copie, s'efface sous la nouvelle. */
-.passage-voile { position: fixed; margin: 0; pointer-events: none; }
-.passage-rang { position: absolute; left: 18px; top: 18px; pointer-events: none; }
 /* Téléphone (cartes empilées) : le pourcentage sous le montant, dans la bande visible de chaque carte (15/11/2026). */
 .carte-rub-droite { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
 .carte-rub-pc { font-size: 12px; font-weight: 500; opacity: 0.85; white-space: nowrap; margin-top: 1px; }
